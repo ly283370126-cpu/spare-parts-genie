@@ -1364,5 +1364,73 @@
 
     renderAll();
   </script>
+  <script>
+    // One-shot cursor swarm. Keep the workspace interactive throughout.
+    (() => {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const layer = document.createElement('canvas');
+      const ctx = layer.getContext('2d');
+      if (!ctx) return;
+      layer.id = 'cursor-intro';
+      layer.setAttribute('aria-hidden', 'true');
+      layer.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:110';
+      const w = innerWidth, h = innerHeight, scale = Math.min(devicePixelRatio || 1, 2);
+      layer.width = Math.round(w * scale);
+      layer.height = Math.round(h * scale);
+      ctx.scale(scale, scale);
+      document.body.append(layer);
+      let x = w / 2, y = h / 2, tx = x, ty = y;
+      const move = e => { tx = e.clientX; ty = e.clientY; };
+      window.addEventListener('pointermove', move);
+      const arrow = new Path2D('M0 0 L5 14 L7.5 8 L14 5 Z');
+      const radius = Math.min(w, h) * .19;
+      const swarm = Array.from({length: w < 600 ? 27 : 52}, (_, i) => ({
+        angle: i * 2.39996, depth: Math.random(), delay: Math.random() * .28,
+        color: ['#73dcff', '#94bfff', '#e3fbff', '#498aff'][i % 4]
+      }));
+      const clamp = n => Math.max(0, Math.min(1, n));
+      const start = performance.now();
+      let last = start;
+      function draw(now) {
+        const t = Math.max(0, (now - start) / 1000);
+        if (t >= 2.2) {
+          window.removeEventListener('pointermove', move);
+          layer.remove();
+          return;
+        }
+        const ease = 1 - Math.exp(-Math.max(0, now - last) / 105);
+        last = now;
+        x += (tx - x) * ease;
+        y += (ty - y) * ease;
+        ctx.clearRect(0, 0, w, h);
+        const fade = clamp((2.2 - t) / .55);
+        for (const p of swarm) {
+          const age = t - p.delay;
+          if (age <= 0) continue;
+          const flight = (1 - clamp(age / 1.22)) ** 3;
+          const burst = clamp((t - 1.55) / .65) ** 2;
+          const a = p.angle + age * (1.1 + p.depth);
+          const r = (18 + radius * p.depth) * (1 - .72 * clamp(age / 1.5))
+                    + flight * Math.hypot(w, h) * .6 + burst * radius * 2;
+          ctx.save();
+          ctx.translate(x + r * Math.cos(a), y + r * Math.sin(a));
+          ctx.rotate(a - Math.PI / 4);
+          const size = .56 + .62 * p.depth;
+          ctx.scale(size, size);
+          ctx.globalAlpha = fade * clamp(age * 6) * .9;
+          ctx.fillStyle = p.color;
+          ctx.strokeStyle = '#112957';
+          ctx.lineWidth = 1.4;
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 7;
+          ctx.stroke(arrow);
+          ctx.fill(arrow);
+          ctx.restore();
+        }
+        requestAnimationFrame(draw);
+      }
+      requestAnimationFrame(draw);
+    })();
+  </script>
 </body>
 </html>
