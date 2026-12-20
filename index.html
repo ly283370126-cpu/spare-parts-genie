@@ -413,7 +413,7 @@
           </div>
         </div>
         <select id="role-select" class="role-pill" aria-label="权限分级">
-          <option value="engineer">郗永涛 · 维修</option>
+          <option value="engineer">曲家韩 · 维修</option>
           <option value="warehouse">张明 · 仓管</option>
           <option value="manager">王总 · 主管</option>
         </select>
@@ -426,7 +426,7 @@
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
               <div>
                 <div style="font-size:11px;color:var(--text-2);">设备数据查询系统 · 陕西汽水厂</div>
-                <div style="font-size:18px;font-weight:700;margin-top:2px;">你好，<span id="hero-user">郗永涛</span></div>
+                <div style="font-size:18px;font-weight:700;margin-top:2px;">你好，<span id="hero-user">曲家韩</span></div>
               </div>
               <span id="hero-role-tag" class="badge b-primary">维修工程师</span>
             </div>
@@ -661,7 +661,7 @@
           { po: '4500810342', date: '2026-04-06', qty: '4只', price: 1310, vendor: '克朗斯原厂备件中心', lead: '14天' }
         ],
         repairs: [
-          { date: '2026-10-12', line: '汽水一线 KRONES04', desc: '糖浆溅射镜头老化误报缺瓶，更换并重调灵敏度', user: '郗永涛', src: '0价值件 -1只' },
+          { date: '2026-10-12', line: '汽水一线 KRONES04', desc: '糖浆溅射镜头老化误报缺瓶，更换并重调灵敏度', user: '曲家韩', src: '0价值件 -1只' },
           { date: '2026-07-25', line: '汽水一线 KRONES04', desc: '线缆磨损短路，整套更换并紧固扎带', user: '张建军', src: 'SAP出库 -1只' }
         ]
       },
@@ -679,7 +679,7 @@
           { po: '4500865519', date: '2026-08-02', qty: '2张', price: 3450, vendor: '西门子西北工业库', lead: '5天' }
         ],
         repairs: [
-          { date: '2026-08-19', line: '汽水一线 KRONES04', desc: '厂区晃电重启后校验报错，更换备用卡恢复生产', user: '郗永涛', src: 'SAP出库 -1张' }
+          { date: '2026-08-19', line: '汽水一线 KRONES04', desc: '厂区晃电重启后校验报错，更换备用卡恢复生产', user: '曲家韩', src: 'SAP出库 -1张' }
         ]
       },
       {
@@ -730,7 +730,7 @@
           { po: '4500849021', date: '2026-06-15', qty: '4台', price: 560, vendor: '华北工控集采', lead: '6天' }
         ],
         repairs: [
-          { date: '2026-10-01', line: 'M12 膜包线', desc: '轴承异响转速下降，预防性更换', user: '郗永涛', src: 'SAP出库 -1台' }
+          { date: '2026-10-01', line: 'M12 膜包线', desc: '轴承异响转速下降，预防性更换', user: '曲家韩', src: 'SAP出库 -1台' }
         ]
       },
       {
@@ -959,7 +959,7 @@
 
     function renderHome() {
       const roleInfo = {
-        engineer: ['郗永涛', '维修工程师'],
+        engineer: ['曲家韩', '维修工程师'],
         warehouse: ['张明', '仓库管理员'],
         manager: ['王总', '车间主管 · 全权']
       }[state.role];
@@ -1291,7 +1291,7 @@
         if (p.sapStock < qty) { toast('SAP 库存不足'); return; }
         p.sapStock -= qty;
       }
-      p.repairs.unshift({ date: '2026-10-20', line: p.machine, desc: note, user: '郗永涛', src: `${src==='zero'?'0价值件':'SAP出库'} -${qty}${p.unit}` });
+      p.repairs.unshift({ date: '2026-10-20', line: p.machine, desc: note, user: '曲家韩', src: `${src==='zero'?'0价值件':'SAP出库'} -${qty}${p.unit}` });
       closeModal(); renderAll(); toast('领料成功，库存与维修履历已同步更新');
     };
 
@@ -1309,7 +1309,7 @@
     window.submitRepair = (id) => {
       const p = PARTS.find(x => x.id === id);
       const desc = document.getElementById('rep-desc').value.trim() || '现场例行排查更换备件，试运行正常';
-      p.repairs.unshift({ date: '2026-10-20', line: p.machine, desc, user: '郗永涛', src: '现场维护登记' });
+      p.repairs.unshift({ date: '2026-10-20', line: p.machine, desc, user: '曲家韩', src: '现场维护登记' });
       closeModal(); renderDetail(); toast('维修记录已入库');
     };
 
