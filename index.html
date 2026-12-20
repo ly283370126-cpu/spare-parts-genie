@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>备件智能管理精灵 · 手机端一屏聚合</title>
+  <style>
+    /* 对标字节 Arco Design / Semi Design + Apple 克制工业美学，零外部依赖，手机端秒开 */
+    :root {
+      --bg: #f5f6f8;
+      --surface: #ffffff;
+      --surface-subtle: #f7f8fa;
+      --border: #e5e6eb;
+      --border-strong: #c9cdd4;
+      --text: #1d2129;
+      --text-2: #4e5969;
+      --text-3: #86909c;
+      --primary: #165dff;
+      --primary-bg: #e8f3ff;
+      --primary-hover: #0e42d2;
+      --success: #00b42a;
+      --success-bg: #e8ffea;
+      --warning: #ff7d00;
+      --warning-bg: #fff7e8;
+      --danger: #f53f3f;
+      --danger-bg: #ffece8;
+      --radius-sm: 6px;
+      --radius: 10px;
+      --radius-lg: 14px;
+      --shadow-sm: 0 1px 2px rgba(29, 33, 41, 0.04);
+      --shadow: 0 4px 16px rgba(29, 33, 41, 0.06);
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tnum { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--font-mono); }
+
+    /* 桌面端展示壳：默认居中手机端视口，支持一键切换宽屏 */
+    .shell-wrap {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #eceef2;
+    }
+    .desktop-toolbar {
+      display: none;
+      width: 100%;
+      max-width: 1200px;
+      padding: 12px 20px;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-2);
+    }
+    @media (min-width: 768px) {
+      .desktop-toolbar { display: flex; }
+      .shell-wrap { padding-bottom: 28px; }
+    }
+    .app-frame {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100vh;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    @media (min-width: 768px) {
+      .app-frame {
+        min-height: 820px;
+        border-radius: 22px;
+        border: 1px solid var(--border-strong);
+        box-shadow: 0 18px 48px rgba(15, 23, 42, 0.10);
+        overflow: hidden;
+      }
+      .app-frame.wide-mode {
+        max-width: 1180px;
+        border-radius: 16px;
+      }
+    }
+
+    /* 顶部栏 */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .brand-mark {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: var(--primary); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 13px; flex-shrink: 0;
+    }
+    .brand-title { font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-sub { font-size: 11px; color: var(--text-3); display: flex; align-items: center; gap: 5px; }
+    .dot-online { width: 6px; height: 6px; border-radius: 50%; background: var(--success); display: inline-block; }
+
+    .role-select {
+      appearance: none;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text);
+      outline: none;
+      cursor: pointer;
+    }
+
+    /* 内容滚动区 */
+    .main-body {
+      flex: 1;
+      padding: 12px 14px 78px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* 通用卡片与标签 */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 7px; border-radius: 5px;
+      font-size: 11px; font-weight: 500; line-height: 1.4;
+      white-space: nowrap;
+    }
+    .badge-neutral { background: var(--surface-subtle); color: var(--text-2); border: 1px solid var(--border); }
+    .badge-primary { background: var(--primary-bg); color: var(--primary); }
+    .badge-success { background: var(--success-bg); color: var(--success); }
+    .badge-warning { background: var(--warning-bg); color: var(--warning); }
+    .badge-danger { background: var(--danger-bg); color: var(--danger); }
+
+    /* 按钮 */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      padding: 7px 12px; border-radius: 8px;
+      font-size: 12px; font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--surface); color: var(--text);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-sm { padding: 4px 9px; font-size: 11px; border-radius: 6px; }
+
+    /* 首页四入口（对齐原图①） */
+    .user-banner {
+      padding: 12px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .portal-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    .wide-mode .portal-grid { grid-template-columns: repeat(2, 1fr); }
+    .portal-card {
+      padding: 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      cursor: pointer; transition: border-color 0.15s, transform 0.12s;
+      text-align: left; width: 100%;
+    }
+    .portal-card:hover { border-color: var(--primary); }
+    .portal-card:active { transform: scale(0.99); }
+    .portal-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: var(--primary-bg); color: var(--primary);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .portal-icon.slate { background: var(--surface-subtle); color: var(--text-2); border: 1px solid var(--border); }
+    .portal-title { font-size: 14px; font-weight: 600; color: var(--text); }
+    .portal-en { font-size: 10px; color: var(--text-3); letter-spacing: 0.04em; text-transform: uppercase; margin-top: 1px; }
+    .portal-desc { font-size: 11px; color: var(--text-2); margin-top: 3px; }
+
+    /* 搜索区与分类导航（对齐原图②） */
+    .search-box {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 11px;
+    }
+    .search-box:focus-within { border-color: var(--primary); background: #fff; }
+    .search-box input {
+      border: none; background: transparent; outline: none;
+      width: 100%; font-size: 13px; color: var(--text);
+    }
+    .cat-strip {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .cat-strip::-webkit-scrollbar { display: none; }
+    .cat-chip {
+      flex-shrink: 0;
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 12px; font-weight: 500;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-2);
+      cursor: pointer;
+    }
+    .cat-chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    /* 宽屏主从分栏 */
+    .search-layout { display: flex; flex-direction: column; gap: 12px; }
+    .wide-mode .search-layout { display: grid; grid-template-columns: 380px 1fr; align-items: start; gap: 16px; }
+
+    /* 列表卡片（对齐原图③） */
+    .part-item {
+      padding: 12px 13px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+      width: 100%; text-align: left;
+    }
+    .part-item:hover { border-color: var(--primary); }
+    .part-item.selected { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+
+    /* 一屏聚合详情（对齐原图④⑤ + 补齐实物图） */
+    .detail-header { padding: 13px 14px; border-bottom: 1px solid var(--border); }
+    .crumb { font-size: 11px; color: var(--text-3); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+    .photo-box {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 10px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .kpi-card {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+    }
+    .kpi-label { font-size: 11px; color: var(--text-3); }
+    .kpi-val { font-size: 17px; font-weight: 700; margin-top: 2px; color: var(--text); }
+    .kpi-sub { font-size: 11px; color: var(--text-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* 详情 Tab */
+    .tabs {
+      display: flex; border-bottom: 1px solid var(--border);
+      padding: 0 14px; gap: 18px;
+      overflow-x: auto; scrollbar-width: none;
+    }
+    .tab-btn {
+      padding: 10px 0; font-size: 12px; font-weight: 500;
+      color: var(--text-2); background: none; border: none;
+      border-bottom: 2px solid transparent; cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+    .tab-panel { padding: 13px 14px; }
+
+    .kv-row {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+      padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 12px;
+    }
+    .kv-row:last-child { border-bottom: none; }
+    .kv-k { color: var(--text-3); flex-shrink: 0; }
+    .kv-v { color: var(--text); font-weight: 500; text-align: right; }
+
+    /* 底部原生感 TabBar */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 430px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+      z-index: 40;
+    }
+    @media (min-width: 768px) {
+      .bottom-nav { position: sticky; left: auto; transform: none; max-width: none; }
+    }
+    .bnav-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      background: none; border: none; padding: 4px 2px;
+      font-size: 11px; color: var(--text-3); cursor: pointer;
+    }
+    .bnav-btn.active { color: var(--primary); font-weight: 600; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%);
+      background: #1d2129; color: #fff;
+      padding: 8px 14px; border-radius: 8px; font-size: 12px;
+      z-index: 60; box-shadow: var(--shadow);
+      display: none; white-space: nowrap; max-width: 90vw; overflow: hidden; text-overflow: ellipsis;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="shell-wrap">
+    <!-- 仅电脑端显示的视口切换条 -->
+    <div class="desktop-toolbar">
+      <div>对标字节 Arco Design / Semi Design 企业级规范 · <strong>备件智能管理精灵</strong></div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span>预览模式：</span>
+        <button id="btn-mobile-mode" class="btn btn-sm btn-primary">手机端一屏 (430px)</button>
+        <button id="btn-wide-mode" class="btn btn-sm">桌面宽屏</button>
+      </div>
+    </div>
+
+    <div id="app-frame" class="app-frame">
+      <!-- 顶部导航 -->
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark">备</div>
+          <div style="min-width:0;">
+            <div class="brand-title">备件智能管理精灵</div>
+            <div class="brand-sub">
+              <span class="dot-online"></span>
+              <span>陕西汽水厂 · SAP增量同步正常</span>
+            </div>
+          </div>
+        </div>
+        <select id="role-select" class="role-select" aria-label="权限角色切换">
+          <option value="engineer">郗永涛 · 维修</option>
+          <option value="warehouse">仓管 · 盘点权</option>
+          <option value="manager">主管 · 全权限</option>
+        </select>
+      </header>
+
+      <!-- 主内容 -->
+      <main class="main-body">
+        <!-- ==================== 页面 1：登录首页（对齐原图①） ==================== -->
+        <section id="page-home" class="page-section" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="card user-banner">
+            <div>
+              <div style="font-size:15px;font-weight:600;">设备数据查询系统</div>
+              <div style="font-size:11px;color:var(--text-3);margin-top:2px;">一屏聚合：库存 · 库位 · 0价值件 · 实物图 · 采购/维修</div>
+            </div>
+            <span class="badge badge-primary" id="role-badge">维修工程师</span>
+          </div>
+
+          <!-- 快速搜索入口直达 -->
+          <div class="card" style="padding:10px 12px;">
+            <div class="search-box" onclick="goSearchFocus()">
+              <svg width="15" height="15" fill="none" stroke="#86909c" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <span style="font-size:12px;color:var(--text-3);">搜物料号 / 描述 / 机台 / 电气标签（如 A000001384）</span>
+            </div>
+          </div>
+
+          <!-- 核心四入口（严格对应原图①） -->
+          <div class="portal-grid">
+            <button class="card portal-card" onclick="switchPage('search')">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div class="portal-icon">
+                  <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                </div>
+                <div>
+                  <div class="portal-title">备件数据查询</div>
+                  <div class="portal-en">SPARE PARTS</div>
+                  <div class="portal-desc">物料号 / 描述 / 电气标签模糊检索 · 一屏看全信息</div>
+                </div>
+              </div>
+              <span style="color:var(--text-3);font-size:16px;">›</span>
+            </button>
+
+            <button class="card portal-card" onclick="switchPage('stocktake')">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div class="portal-icon slate">
+                  <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 12l2 2 4-4"/></svg>
+                </div>
+                <div>
+                  <div class="portal-title">备件库存盘点</div>
+                  <div class="portal-en">STOCKTAKE</div>
+                  <div class="portal-desc">SAP 账面 + 0 价值件库位实盘校验，防账实不符</div>
+                </div>
+              </div>
+              <span style="color:var(--text-3);font-size:16px;">›</span>
+            </button>
+
+            <button class="card portal-card" onclick="switchPage('bom')">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div class="portal-icon slate">
+                  <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M10 6.5h4M17.5 10v4"/></svg>
+                </div>
+                <div>
+                  <div class="portal-title">机台数据查询</div>
+                  <div class="portal-en">MACHINE BOM</div>
+                  <div class="portal-desc">机台 → 组件 → 部件 → 物料号全链路穿透</div>
+                </div>
+              </div>
+              <span style="color:var(--text-3);font-size:16px;">›</span>
+            </button>
+
+            <button class="card portal-card" onclick="switchPage('master')">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div class="portal-icon slate">
+                  <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg>
+                </div>
+                <div>
+                  <div class="portal-title">设备主数据与治理</div>
+                  <div class="portal-en">MASTER DATA</div>
+                  <div class="portal-desc">SAP 增量同步状态 · 安全库存预警 · 权限与风控</div>
+                </div>
+              </div>
+              <span style="color:var(--text-3);font-size:16px;">›</span>
+            </button>
+          </div>
+
+          <!-- 今日安全库存提醒条 -->
+          <div class="card" style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+            <div>
+              <div style="font-size:12px;font-weight:600;color:var(--warning);">安全库存预警（3 项）</div>
+              <div style="font-size:11px;color:var(--text-2);margin-top:2px;">KRONES 吹灌旋光电开关等低于阈值，可发起采购建议</div>
+            </div>
+            <button class="btn btn-sm" onclick="jumpLowStock()">去查看</button>
+          </div>
+        </section>
+
+        <!-- ==================== 页面 2：分类导航 + 查询结果 + 一屏聚合详情（原图②③④⑤） ==================== -->
+        <section id="page-search" class="page-section hidden" style="display:flex;flex-direction:column;gap:10px;">
+          <!-- 搜索框 + 原图②分类导航 -->
+          <div class="card" style="padding:11px 12px;display:flex;flex-direction:column;gap:9px;">
+            <div class="search-box">
+              <svg width="15" height="15" fill="none" stroke="#86909c" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input id="search-input" type="text" placeholder="物料号 / 描述 / 机台 / 电气标签模糊查询..." />
+              <button id="clear-btn" class="hidden" style="border:none;background:none;color:var(--text-3);font-size:12px;cursor:pointer;">清空</button>
+            </div>
+            <div class="cat-strip" id="cat-strip"></div>
+          </div>
+
+          <!-- 手机端：列表与详情平滑切换；宽屏：左右分栏 -->
+          <div class="search-layout">
+            <!-- 列表列 -->
+            <div id="list-pane" style="display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--text-3);padding:0 2px;">
+                <span>共匹配 <strong id="match-count" style="color:var(--text);" class="tnum">0</strong> 项备件</span>
+                <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
+                  <input id="only-low" type="checkbox" style="accent-color:var(--primary);" />
+                  <span>仅看低库存</span>
+                </label>
+              </div>
+              <div id="parts-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+            </div>
+
+            <!-- 一屏聚合详情列 -->
+            <div id="detail-pane" class="card hidden" style="overflow:hidden;"></div>
+          </div>
+        </section>
+
+        <!-- ==================== 页面 3：机台 → 组件 → 部件 BOM 树 ==================== -->
+        <section id="page-bom" class="page-section hidden" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="card" style="padding:12px 14px;">
+            <div style="font-size:14px;font-weight:600;">机台 → 组件 → 部件 → 物料穿透</div>
+            <div style="font-size:11px;color:var(--text-3);margin-top:2px;">按产线结构逐级定位备件，点击末端物料直达一屏聚合页</div>
+          </div>
+          <div id="bom-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+        </section>
+
+        <!-- ==================== 页面 4：备件库存盘点 ==================== -->
+        <section id="page-stocktake" class="page-section hidden" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="card" style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;">
+            <div>
+              <div style="font-size:14px;font-weight:600;">库存与 0 价值件盘点</div>
+              <div style="font-size:11px;color:var(--text-3);margin-top:2px;">线下 0 价值件与主仓库位定期核对，防止账实不符</div>
+            </div>
+            <span class="badge badge-primary tnum" id="checked-badge">已核对 2/6</span>
+          </div>
+          <div id="stocktake-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </section>
+
+        <!-- ==================== 页面 5：设备主数据与风险管控 ==================== -->
+        <section id="page-master" class="page-section hidden" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="kpi-grid" style="margin-top:0;">
+            <div class="card" style="padding:12px;">
+              <div class="kpi-label">SAP 增量同步物料</div>
+              <div class="kpi-val tnum">3,842</div>
+              <div class="kpi-sub" style="color:var(--success);">● 10 分钟前已同步</div>
+            </div>
+            <div class="card" style="padding:12px;">
+              <div class="kpi-label">实物图建档覆盖率</div>
+              <div class="kpi-val tnum">92.4%</div>
+              <div class="kpi-sub">支持换件随手补拍</div>
+            </div>
+          </div>
+
+          <div class="card" style="padding:13px 14px;">
+            <div style="font-size:13px;font-weight:600;margin-bottom:8px;">风险管控与系统治理机制</div>
+            <div class="kv-row"><span class="kv-k">账号权限分级</span><span class="kv-v">维修 / 仓管 / 主管三级隔离，单价自动脱敏</span></div>
+            <div class="kv-row"><span class="kv-k">账实一致保障</span><span class="kv-v">SAP 只读同步 + 0价值件月度盘点闭环</span></div>
+            <div class="kv-row"><span class="kv-k">智慧供应链云台</span><span class="kv-v">低库存仅生成采购建议，经人工审批后下单</span></div>
+            <div class="kv-row"><span class="kv-k">内网访问安全</span><span class="kv-v">企业账号鉴权，离职人员自动回收访问权限</span></div>
+          </div>
+        </section>
+      </main>
+
+      <!-- 底部四入口导航栏 -->
+      <nav class="bottom-nav">
+        <button class="bnav-btn active" data-page="home" onclick="switchPage('home')">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5Z"/></svg>
+          <span>首页</span>
+        </button>
+        <button class="bnav-btn" data-page="search" onclick="switchPage('search')">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span>备件查询</span>
+        </button>
+        <button class="bnav-btn" data-page="bom" onclick="switchPage('bom')">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M10 6.5h4M17.5 10v4"/></svg>
+          <span>机台BOM</span>
+        </button>
+        <button class="bnav-btn" data-page="stocktake" onclick="switchPage('stocktake')">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 12l2 2 4-4"/></svg>
+          <span>盘点</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // 严格对齐原图②分类导航
+    const CATEGORIES = ['全部', 'KRONES', 'CAN', 'M12', 'M18', 'RW', 'WT水处理系统', '传感器', '常用电料', '常用轴承'];
+
+    const PARTS = [
+      {
+        id: 'A000001384',
+        name: '光电传感器 · 瓶口检测开关',
+        cat: ['KRONES', '传感器'],
+        machine: 'KRONES04 吹灌旋一体机',
+        component: '进瓶星轮检测组件',
+        partNode: '瓶口到位光电开关',
+        elecTag: 'B102-PE04 / SICK',
+        sapStock: 2,
+        safeStock: 3,
+        unit: '只',
+        location: 'A-03-02-B',
+        zeroStock: 4,
+        zeroLoc: '车间二线 0价值柜 2-C',
+        brand: 'SICK 西克',
+        model: 'WTB4-3P2161 (1028087)',
+        param: 'DC 10-30V · PNP · IP67防水',
+        note: '含 M8 4芯直头插接件，适配高速汽水灌装潮湿环境',
+        svg: 'sensor',
+        checked: true,
+        purchases: [
+          { po: '4500891204', date: '2026-09-18', qty: '6 只', price: '¥1,280', vendor: '西克西安授权代理', lead: '7天' },
+          { po: '4500810342', date: '2026-04-06', qty: '4 只', price: '¥1,310', vendor: '克朗斯原厂备件中心', lead: '14天' }
+        ],
+        repairs: [
+          { date: '2026-10-12', line: '汽水一线 KRONES04', desc: '糖浆溅射镜头老化误报缺瓶，更换并重调灵敏度', user: '郗永涛', src: '领用 0价值件 1只' },
+          { date: '2026-07-25', line: '汽水一线 KRONES04', desc: '线缆磨损短路，整套更换', user: '张建军', src: 'SAP出库 1只' }
+        ]
+      },
+      {
+        id: 'A000001382',
+        name: 'PLC 存储扩展卡 · 4MB 灌装主控',
+        cat: ['KRONES', '常用电料'],
+        machine: 'KRONES04 吹灌旋一体机',
+        component: '主电控柜 CPU 单元',
+        partNode: '西门子 MMC 存储卡',
+        elecTag: 'PLC-K04-MEM01',
+        sapStock: 1,
+        safeStock: 2,
+        unit: '张',
+        location: 'A-01-01-A (防静电柜)',
+        zeroStock: 0,
+        zeroLoc: '贵重件仅走 SAP 管控',
+        brand: 'SIEMENS 西门子',
+        model: '6ES7953-8LM32-0AA0',
+        param: '3.3V · 已预烧录 V3.2 基准镜像',
+        note: '禁止带电热插拔，更换前需确认 CPU 处于 STOP 状态',
+        svg: 'card',
+        checked: true,
+        purchases: [
+          { po: '4500865519', date: '2026-08-02', qty: '2 张', price: '¥3,450', vendor: '西门子西北工业库', lead: '5天' }
+        ],
+        repairs: [
+          { date: '2026-08-19', line: '汽水一线 KRONES04', desc: '断电重启后校验报错，换备用卡恢复生产', user: '郗永涛', src: 'SAP出库 1张' }
+        ]
+      },
+      {
+        id: 'A000001895',
+        name: '高速气动先导电磁阀 · 24V',
+        cat: ['CAN', '常用电料'],
+        machine: 'CAN 易拉罐灌装线',
+        component: '封罐机气路阀岛',
+        partNode: '两位五通先导电磁阀',
+        elecTag: 'YV-204-A / FESTO',
+        sapStock: 8,
+        safeStock: 4,
+        unit: '个',
+        location: 'B-02-04-C',
+        zeroStock: 3,
+        zeroLoc: 'CAN线工具车抽屉 1',
+        brand: 'FESTO 费斯托',
+        model: 'VUVG-L14-M52-AT-G18',
+        param: 'DC 24V · 1.5W · IP65',
+        note: '带 LED 动作灯与蓝色手动应急测试钮，接口 G1/8',
+        svg: 'valve',
+        checked: false,
+        purchases: [
+          { po: '4500902117', date: '2026-10-03', qty: '10 个', price: '¥420', vendor: '费斯托西安办事处', lead: '3天' }
+        ],
+        repairs: [
+          { date: '2026-09-29', line: 'CAN 易拉罐线', desc: '阀芯卡滞导致压头回位延迟，更换后正常', user: '李明强', src: '领用 0价值件 1个' }
+        ]
+      },
+      {
+        id: 'A000002410',
+        name: '灌装阀机械密封组件 · 食品级',
+        cat: ['KRONES', 'RW'],
+        machine: 'KRONES04 吹灌旋一体机',
+        component: '等压灌装阀总成',
+        partNode: '主轴 EPDM 密封套件',
+        elecTag: 'MECH-FV-088 (机械件)',
+        sapStock: 24,
+        safeStock: 15,
+        unit: '套',
+        location: 'C-05-01-A',
+        zeroStock: 12,
+        zeroLoc: '灌装间防尘备件箱 3号',
+        brand: 'KRONES 原厂',
+        model: '0901947167 / EPDM-FDA',
+        param: '耐 CIP 85℃ 碱液清洗 · 食品级',
+        note: '每套含 O型圈×3、PTFE 导向环×1',
+        svg: 'seal',
+        checked: false,
+        purchases: [
+          { po: '4500880412', date: '2026-09-01', qty: '30 套', price: '¥185', vendor: '克朗斯原厂备件中心', lead: '10天' }
+        ],
+        repairs: [
+          { date: '2026-10-08', line: '汽水一线 KRONES04', desc: '18号阀微渗气，例行保修换密封套', user: '王磊', src: '领用 0价值件 2套' }
+        ]
+      },
+      {
+        id: 'A000003108',
+        name: '变频器冷却轴流散热风机',
+        cat: ['M12', 'M18', '常用电料'],
+        machine: 'M12 包装膜包线',
+        component: '热收缩炉主驱电柜',
+        partNode: '柜顶散热风机模组',
+        elecTag: 'M12-FAN-02',
+        sapStock: 1,
+        safeStock: 2,
+        unit: '台',
+        location: 'A-04-06-D',
+        zeroStock: 1,
+        zeroLoc: 'M12 电工柜下层',
+        brand: 'ebm-papst',
+        model: '4114N/2H3P (24V DC)',
+        param: '119×119×38mm · 3线带测速',
+        note: '接错极性会触发变频器过温报警，安装注意风向箭头',
+        svg: 'fan',
+        checked: false,
+        purchases: [
+          { po: '4500849021', date: '2026-06-15', qty: '4 台', price: '¥560', vendor: '华北工控集采', lead: '6天' }
+        ],
+        repairs: [
+          { date: '2026-10-01', line: 'M12 膜包线', desc: '轴承异响转速下降，预防性更换', user: '郗永涛', src: 'SAP出库 1台' }
+        ]
+      },
+      {
+        id: 'A000004012',
+        name: '不锈钢深沟球轴承 · 防水防锈',
+        cat: ['WT水处理系统', '常用轴承'],
+        machine: 'WT 水处理系统',
+        component: '二级高压反渗透泵组',
+        partNode: '电机驱动端轴承',
+        elecTag: 'WT-P02-BRG (机械件)',
+        sapStock: 14,
+        safeStock: 6,
+        unit: '套',
+        location: 'D-01-03-A',
+        zeroStock: 5,
+        zeroLoc: '水处理间工具柜 2层',
+        brand: 'SKF 斯凯孚',
+        model: 'W 6205-2RS1 (不锈钢)',
+        param: '内径25 × 外径52 × 宽15mm',
+        note: '潮湿水处理区专用 440C 不锈钢材质，禁代用普通碳钢轴承',
+        svg: 'bearing',
+        checked: false,
+        purchases: [
+          { po: '4500899100', date: '2026-09-25', qty: '12 套', price: '¥210', vendor: 'SKF 西安授权经销商', lead: '4天' }
+        ],
+        repairs: [
+          { date: '2026-09-14', line: 'WT 水处理系统', desc: '泵组振动值超标，拆检更换驱动端轴承', user: '张建军', src: 'SAP出库 2套' }
+        ]
+      }
+    ];
+
+    function renderSvg(type) {
+      const box = `viewBox="0 0 260 120" style="width:100%;height:112px;display:block;"`;
+      if (type === 'sensor') return `<svg ${box}>
+        <line x1="78" y1="16" x2="178" y2="16" stroke="#86909c" stroke-dasharray="2 2"/>
+        <text x="128" y="12" text-anchor="middle" fill="#86909c" font-size="9.5">39.5 mm · M8四芯插头</text>
+        <rect x="78" y="24" width="100" height="58" rx="6" fill="#165dff" fill-opacity="0.92" stroke="#0e42d2"/>
+        <rect x="86" y="33" width="24" height="40" rx="4" fill="#1d2129"/>
+        <circle cx="98" cy="44" r="5" fill="#f53f3f"/><circle cx="98" cy="61" r="5" fill="#4e5969"/>
+        <circle cx="152" cy="43" r="6" fill="#1d2129" stroke="#e5e6eb"/><line x1="149" y1="43" x2="155" y2="43" stroke="#fff" stroke-width="1.4"/>
+        <circle cx="132" cy="40" r="2.8" fill="#00b42a"/><circle cx="132" cy="50" r="2.8" fill="#ff7d00"/>
+        <text x="124" y="72" fill="#e8f3ff" font-size="9" font-family="monospace">SICK WTB4</text>
+        <rect x="119" y="82" width="18" height="16" rx="2" fill="#86909c"/><rect x="123" y="98" width="10" height="12" fill="#4e5969"/>
+        <line x1="78" y1="44" x2="26" y2="44" stroke="#f53f3f" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <text x="52" y="38" text-anchor="middle" fill="#f53f3f" font-size="9">检测光轴</text>
+      </svg>`;
+      if (type === 'card') return `<svg ${box}>
+        <rect x="84" y="14" width="92" height="82" rx="6" fill="#0f766e" stroke="#14b8a6"/>
+        <polygon points="158,14 176,32 176,14" fill="#f7f8fa"/>
+        <rect x="94" y="26" width="66" height="32" rx="3" fill="#fff"/>
+        <text x="127" y="40" text-anchor="middle" fill="#1d2129" font-size="10" font-weight="700">SIEMENS</text>
+        <text x="127" y="52" text-anchor="middle" fill="#4e5969" font-size="8.5" font-family="monospace">SIMATIC 4MB</text>
+        <g fill="#f59e0b"><rect x="97" y="74" width="6" height="16"/><rect x="107" y="74" width="6" height="16"/><rect x="117" y="74" width="6" height="16"/><rect x="127" y="74" width="6" height="16"/><rect x="137" y="74" width="6" height="16"/><rect x="147" y="74" width="6" height="16"/></g>
+        <text x="130" y="112" text-anchor="middle" fill="#86909c" font-size="9.5">防静电存储卡 · 禁止带电热插拔</text>
+      </svg>`;
+      if (type === 'valve') return `<svg ${box}>
+        <rect x="52" y="34" width="108" height="48" rx="4" fill="#e5e6eb" stroke="#86909c"/>
+        <circle cx="76" cy="58" r="8" fill="#4e5969" stroke="#c9cdd4" stroke-width="2"/>
+        <circle cx="106" cy="58" r="8" fill="#4e5969" stroke="#c9cdd4" stroke-width="2"/>
+        <circle cx="136" cy="58" r="8" fill="#4e5969" stroke="#c9cdd4" stroke-width="2"/>
+        <rect x="160" y="30" width="46" height="56" rx="4" fill="#1d2129" stroke="#165dff"/>
+        <circle cx="183" cy="45" r="3.5" fill="#ff7d00"/>
+        <text x="183" y="68" text-anchor="middle" fill="#fff" font-size="8.5" font-family="monospace">24V DC</text>
+        <rect x="146" y="23" width="12" height="11" rx="2" fill="#165dff"/>
+        <text x="130" y="106" text-anchor="middle" fill="#86909c" font-size="9.5">G1/8 三气口 · 蓝色手动应急钮</text>
+      </svg>`;
+      if (type === 'seal') return `<svg ${box}>
+        <circle cx="96" cy="56" r="32" fill="none" stroke="#1d2129" stroke-width="9"/>
+        <circle cx="166" cy="56" r="22" fill="none" stroke="#c9cdd4" stroke-width="7"/>
+        <text x="96" y="106" text-anchor="middle" fill="#4e5969" font-size="9.5">EPDM 主密封圈</text>
+        <text x="166" y="106" text-anchor="middle" fill="#4e5969" font-size="9.5">PTFE 导向环</text>
+      </svg>`;
+      if (type === 'bearing') return `<svg ${box}>
+        <circle cx="130" cy="56" r="38" fill="#e5e6eb" stroke="#4e5969" stroke-width="2"/>
+        <circle cx="130" cy="56" r="28" fill="#4e5969"/>
+        <circle cx="130" cy="56" r="16" fill="#f7f8fa" stroke="#86909c" stroke-width="2"/>
+        <text x="130" y="110" text-anchor="middle" fill="#86909c" font-size="9.5">W 6205-2RS1 · 440C 不锈钢双面密封</text>
+      </svg>`;
+      return `<svg ${box}>
+        <rect x="88" y="14" width="84" height="84" rx="7" fill="#1d2129" stroke="#86909c"/>
+        <circle cx="130" cy="56" r="31" fill="#2e3440" stroke="#4e5969"/>
+        <circle cx="130" cy="56" r="10" fill="#86909c"/>
+        <path d="M130 46 C142 32 153 40 140 56 M140 56 C153 70 142 80 130 66 M130 66 C118 80 107 70 120 56 M120 56 C107 40 118 32 130 46" stroke="#c9cdd4" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <text x="130" y="112" text-anchor="middle" fill="#86909c" font-size="9.5">119×119mm 铝框 · 3线带测速反馈</text>
+      </svg>`;
+    }
+
+    const state = {
+      page: 'home',
+      role: 'engineer',
+      cat: '全部',
+      query: '',
+      onlyLow: false,
+      selectedId: PARTS[0].id,
+      mobileDetailOpen: false,
+      detailTab: 'specs',
+      wideMode: false
+    };
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window._t);
+      window._t = setTimeout(() => el.style.display = 'none', 2400);
+    }
+
+    function filteredParts() {
+      const q = state.query.trim().toLowerCase();
+      return PARTS.filter(p => {
+        if (state.cat !== '全部' && !p.cat.includes(state.cat)) return false;
+        if (state.onlyLow && p.sapStock > p.safeStock) return false;
+        if (!q) return true;
+        return [p.id, p.name, p.machine, p.component, p.elecTag, p.brand, p.model, p.location].join(' ').toLowerCase().includes(q);
+      });
+    }
+
+    function switchPage(page) {
+      state.page = page;
+      if (page !== 'search') state.mobileDetailOpen = false;
+      document.querySelectorAll('.page-section').forEach(s => s.classList.toggle('hidden', s.id !== `page-${page}`));
+      document.querySelectorAll('.bnav-btn').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+      renderCurrent();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function goSearchFocus() {
+      switchPage('search');
+      setTimeout(() => document.getElementById('search-input').focus(), 60);
+    }
+
+    function jumpLowStock() {
+      state.cat = '全部';
+      state.onlyLow = true;
+      document.getElementById('only-low').checked = true;
+      switchPage('search');
+    }
+
+    function renderCats() {
+      document.getElementById('cat-strip').innerHTML = CATEGORIES.map(c =>
+        `<button class="cat-chip ${state.cat === c ? 'active' : ''}" onclick="setCat('${c}')">${c}</button>`
+      ).join('');
+    }
+    window.setCat = (c) => { state.cat = c; state.mobileDetailOpen = false; renderSearch(); };
+
+    function renderSearch() {
+      renderCats();
+      const list = filteredParts();
+      document.getElementById('match-count').textContent = list.length;
+      if (list.length && !list.some(p => p.id === state.selectedId)) state.selectedId = list[0].id;
+
+      const listPane = document.getElementById('list-pane');
+      const detailPane = document.getElementById('detail-pane');
+
+      // 手机端：点开详情则一屏只看详情；桌面宽屏：左右同时显示
+      if (state.wideMode) {
+        listPane.classList.remove('hidden');
+        detailPane.classList.remove('hidden');
+      } else {
+        listPane.classList.toggle('hidden', state.mobileDetailOpen);
+        detailPane.classList.toggle('hidden', !state.mobileDetailOpen);
+      }
+
+      document.getElementById('parts-list').innerHTML = list.length === 0
+        ? `<div class="card" style="padding:28px;text-align:center;color:var(--text-3);font-size:12px;">未找到匹配备件，请更换关键词</div>`
+        : list.map(p => {
+          const low = p.sapStock <= p.safeStock;
+          const sel = p.id === state.selectedId;
+          return `<button class="card part-item ${sel && state.wideMode ? 'selected' : ''}" onclick="openPart('${p.id}')">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <div style="min-width:0;">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span class="mono tnum" style="font-size:12px;font-weight:700;color:var(--primary);">${p.id}</span>
+                  ${low ? `<span class="badge badge-warning">低库存</span>` : `<span class="badge badge-success">充足</span>`}
+                  ${p.zeroStock > 0 ? `<span class="badge badge-neutral">0价值 ${p.zeroStock}</span>` : ''}
+                </div>
+                <div style="font-size:14px;font-weight:600;margin-top:4px;">${p.name}</div>
+                <div style="font-size:11px;color:var(--text-2);margin-top:2px;">${p.machine} · ${p.elecTag}</div>
+              </div>
+              <div style="text-align:right;flex-shrink:0;" class="tnum">
+                <div style="font-size:16px;font-weight:700;color:${low ? 'var(--warning)' : 'var(--text)'};">${p.sapStock}<span style="font-size:11px;font-weight:400;color:var(--text-3);margin-left:2px;">${p.unit}</span></div>
+                <div style="font-size:11px;color:var(--text-3);">库位 ${p.location.split(' ')[0]}</div>
+              </div>
+            </div>
+          </button>`;
+        }).join('');
+
+      renderDetail();
+    }
+
+    window.openPart = (id) => {
+      state.selectedId = id;
+      state.mobileDetailOpen = true;
+      renderSearch();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    };
+    window.closeMobileDetail = () => {
+      state.mobileDetailOpen = false;
+      renderSearch();
+    };
+    window.setDetailTab = (t) => { state.detailTab = t; renderDetail(); };
+
+    function renderDetail() {
+      const p = PARTS.find(x => x.id === state.selectedId) || PARTS[0];
+      const low = p.sapStock <= p.safeStock;
+      const showPrice = state.role === 'manager';
+
+      let body = '';
+      if (state.detailTab === 'specs') {
+        body = `
+          <div class="kv-row"><span class="kv-k">品牌厂商</span><span class="kv-v">${p.brand}</span></div>
+          <div class="kv-row"><span class="kv-k">规格型号</span><span class="kv-v mono">${p.model}</span></div>
+          <div class="kv-row"><span class="kv-k">电气标签</span><span class="kv-v mono">${p.elecTag}</span></div>
+          <div class="kv-row"><span class="kv-k">技术参数</span><span class="kv-v">${p.param}</span></div>
+          <div class="kv-row"><span class="kv-k">0价值件库位</span><span class="kv-v">${p.zeroLoc}</span></div>
+          <div style="margin-top:10px;padding:9px 11px;border-radius:8px;background:var(--surface-subtle);border:1px solid var(--border);font-size:12px;color:var(--text-2);">
+            <strong style="color:var(--text);">换件提示：</strong>${p.note}
+          </div>
+        `;
+      } else if (state.detailTab === 'purchase') {
+        body = p.purchases.map(po => `
+          <div style="padding:9px 11px;border-radius:8px;background:var(--surface-subtle);border:1px solid var(--border);margin-bottom:8px;font-size:12px;">
+            <div style="display:flex;justify-content:space-between;font-weight:600;">
+              <span class="mono">PO ${po.po}</span>
+              <span class="tnum" style="color:var(--primary);">${showPrice ? po.price : '¥ **** (脱敏)'}</span>
+            </div>
+            <div style="color:var(--text-2);margin-top:3px;">${po.vendor} · 货期 ${po.lead}</div>
+            <div style="color:var(--text-3);font-size:11px;margin-top:2px;" class="tnum">${po.date} · 采购数量 ${po.qty}</div>
+          </div>
+        `).join('') + (!showPrice ? `<div style="font-size:11px;color:var(--text-3);">当前权限已脱敏单价；切右上角「主管·全权限」可查看</div>` : '');
+      } else {
+        body = p.repairs.map(r => `
+          <div style="padding:9px 11px;border-radius:8px;background:var(--surface-subtle);border:1px solid var(--border);margin-bottom:8px;font-size:12px;">
+            <div style="display:flex;justify-content:space-between;font-weight:600;">
+              <span>${r.line}</span>
+              <span style="color:var(--text-3);font-weight:400;" class="tnum">${r.date} · ${r.user}</span>
+            </div>
+            <div style="color:var(--text-2);margin-top:3px;">${r.desc}</div>
+            <div style="color:var(--primary);font-size:11px;margin-top:3px;font-weight:500;">${r.src}</div>
+          </div>
+        `).join('') + `<button class="btn" style="width:100%;margin-top:4px;" onclick="addRepair('${p.id}')">+ 登记本次换件记录</button>`;
+      }
+
+      document.getElementById('detail-pane').innerHTML = `
+        <div class="detail-header">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+            ${!state.wideMode ? `<button class="btn btn-sm" onclick="closeMobileDetail()">← 返回列表</button>` : `<span class="badge badge-primary">一屏聚合详情</span>`}
+            <button class="btn btn-sm" onclick="copyInfo('${p.id} 库位:${p.location}')">复制领料码</button>
+          </div>
+          <div class="crumb">
+            <span>${p.machine}</span><span>›</span><span>${p.component}</span><span>›</span><strong style="color:var(--text);">${p.partNode}</strong>
+          </div>
+          <div style="font-size:15px;font-weight:700;margin-top:4px;">${p.name}</div>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:4px;flex-wrap:wrap;">
+            <span class="badge badge-neutral mono">${p.id}</span>
+            <span class="badge ${low ? 'badge-warning' : 'badge-success'}">${low ? '低于安全库存' : '库存充足'}</span>
+          </div>
+
+          <!-- 实物图（解决长啥样） -->
+          <div class="photo-box">
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-3);margin-bottom:4px;">
+              <span>备件实物图</span><span>已核验</span>
+            </div>
+            ${renderSvg(p.svg)}
+          </div>
+
+          <!-- 一屏核心四指标 -->
+          <div class="kpi-grid tnum">
+            <div class="kpi-card">
+              <div class="kpi-label">SAP 实时库存</div>
+              <div class="kpi-val" style="color:${low ? 'var(--warning)' : 'var(--text)'};">${p.sapStock} <span style="font-size:11px;font-weight:400;color:var(--text-3);">${p.unit}</span></div>
+              <div class="kpi-sub">安全阈值：${p.safeStock} ${p.unit}</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">0 价值件结存</div>
+              <div class="kpi-val">${p.zeroStock} <span style="font-size:11px;font-weight:400;color:var(--text-3);">${p.unit}</span></div>
+              <div class="kpi-sub" title="${p.zeroLoc}">${p.zeroLoc}</div>
+            </div>
+            <div class="kpi-card" style="grid-column:span 2;display:flex;align-items:center;justify-content:space-between;">
+              <div>
+                <div class="kpi-label">主仓库位（放哪）</div>
+                <div class="mono" style="font-size:14px;font-weight:700;margin-top:2px;">${p.location}</div>
+              </div>
+              ${low
+                ? `<button class="btn btn-sm btn-primary" onclick="toast('已生成 ${p.id} 采购建议单，待主管审批后推至供应链云台')">触发采购建议</button>`
+                : `<span class="badge badge-success">用时有保障</span>`}
+            </div>
+          </div>
+        </div>
+
+        <div class="tabs">
+          <button class="tab-btn ${state.detailTab === 'specs' ? 'active' : ''}" onclick="setDetailTab('specs')">物料/技术参数</button>
+          <button class="tab-btn ${state.detailTab === 'purchase' ? 'active' : ''}" onclick="setDetailTab('purchase')">采购信息 (${p.purchases.length})</button>
+          <button class="tab-btn ${state.detailTab === 'repair' ? 'active' : ''}" onclick="setDetailTab('repair')">维护/维修 (${p.repairs.length})</button>
+        </div>
+        <div class="tab-panel">${body}</div>
+      `;
+    }
+
+    window.addRepair = (id) => {
+      const p = PARTS.find(x => x.id === id);
+      p.repairs.unshift({
+        date: '2026-10-20',
+        line: p.machine,
+        desc: '现场例行排查更换备件，设备试运行正常',
+        user: '郗永涛',
+        src: p.zeroStock > 0 ? '领用 0价值件 1件' : 'SAP出库 1件'
+      });
+      renderDetail();
+      toast('已新增一条维修记录');
+    };
+    window.copyInfo = (t) => {
+      if (navigator.clipboard) navigator.clipboard.writeText(t).catch(() => {});
+      toast('已复制：' + t);
+    };
+
+    function renderBom() {
+      const map = {};
+      PARTS.forEach(p => { (map[p.machine] = map[p.machine] || []).push(p); });
+      document.getElementById('bom-list').innerHTML = Object.entries(map).map(([m, items]) => `
+        <div class="card" style="padding:12px 14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong style="font-size:13px;">${m}</strong>
+            <span class="badge badge-neutral tnum">${items.length} 项备件</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:7px;padding-left:10px;border-left:2px solid var(--border);">
+            ${items.map(p => `
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:var(--surface-subtle);border:1px solid var(--border);">
+                <div style="min-width:0;">
+                  <div style="font-size:11px;color:var(--text-3);">${p.component} › ${p.partNode}</div>
+                  <div style="font-size:12px;font-weight:600;margin-top:2px;">${p.name} <span class="mono" style="color:var(--primary);font-weight:500;">${p.id}</span></div>
+                </div>
+                <button class="btn btn-sm" onclick="jumpBomPart('${p.id}')">查看</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+    window.jumpBomPart = (id) => {
+      state.cat = '全部'; state.query = ''; state.onlyLow = false;
+      document.getElementById('search-input').value = '';
+      document.getElementById('only-low').checked = false;
+      state.selectedId = id; state.mobileDetailOpen = true;
+      switchPage('search');
+    };
+
+    function renderStocktake() {
+      const done = PARTS.filter(p => p.checked).length;
+      document.getElementById('checked-badge').textContent = `已核对 ${done}/${PARTS.length}`;
+      const canCheck = state.role !== 'engineer';
+      document.getElementById('stocktake-list').innerHTML = PARTS.map(p => `
+        <div class="card" style="padding:12px 13px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <div style="min-width:0;">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="mono" style="font-size:12px;font-weight:700;">${p.id}</span>
+              <span class="badge ${p.checked ? 'badge-success' : 'badge-neutral'}">${p.checked ? '账实一致' : '待盘点'}</span>
+            </div>
+            <div style="font-size:13px;font-weight:600;margin-top:3px;">${p.name}</div>
+            <div style="font-size:11px;color:var(--text-2);margin-top:2px;" class="tnum">SAP ${p.sapStock}${p.unit} (${p.location.split(' ')[0]}) · 0价值 ${p.zeroStock}${p.unit}</div>
+          </div>
+          ${p.checked
+            ? `<span style="font-size:11px;color:var(--text-3);flex-shrink:0;">已完成</span>`
+            : `<button class="btn btn-sm ${canCheck ? 'btn-primary' : ''}" onclick="checkPart('${p.id}')">${canCheck ? '确认实盘' : '需仓管权'}</button>`}
+        </div>
+      `).join('');
+    }
+    window.checkPart = (id) => {
+      if (state.role === 'engineer') { toast('请切右上角「仓管·盘点权」执行实盘确认'); return; }
+      PARTS.find(x => x.id === id).checked = true;
+      renderStocktake();
+      toast(`物料 ${id} 盘点核对完成`);
+    };
+
+    function renderCurrent() {
+      const map = { engineer: '维修工程师', warehouse: '仓库管理员', manager: '车间主管' };
+      document.getElementById('role-badge').textContent = map[state.role];
+      if (state.page === 'search') renderSearch();
+      if (state.page === 'bom') renderBom();
+      if (state.page === 'stocktake') renderStocktake();
+    }
+
+    // 绑定事件
+    const searchInput = document.getElementById('search-input');
+    const clearBtn = document.getElementById('clear-btn');
+    searchInput.addEventListener('input', e => {
+      state.query = e.target.value;
+      clearBtn.classList.toggle('hidden', !state.query);
+      state.mobileDetailOpen = false;
+      renderSearch();
+    });
+    clearBtn.addEventListener('click', () => {
+      state.query = ''; searchInput.value = ''; clearBtn.classList.add('hidden'); renderSearch();
+    });
+    document.getElementById('only-low').addEventListener('change', e => {
+      state.onlyLow = e.target.checked; state.mobileDetailOpen = false; renderSearch();
+    });
+    document.getElementById('role-select').addEventListener('change', e => {
+      state.role = e.target.value; renderCurrent(); toast('已切换账号权限视图');
+    });
+
+    // 电脑端视口切换
+    const frame = document.getElementById('app-frame');
+    const bMob = document.getElementById('btn-mobile-mode');
+    const bWide = document.getElementById('btn-wide-mode');
+    bMob.addEventListener('click', () => {
+      state.wideMode = false; frame.classList.remove('wide-mode');
+      bMob.classList.add('btn-primary'); bWide.classList.remove('btn-primary');
+      if (state.page === 'search') renderSearch();
+    });
+    bWide.addEventListener('click', () => {
+      state.wideMode = true; frame.classList.add('wide-mode');
+      bWide.classList.add('btn-primary'); bMob.classList.remove('btn-primary');
+      if (state.page === 'search') renderSearch();
+    });
+
+    renderCurrent();
+  </script>
+</body>
+</html>
