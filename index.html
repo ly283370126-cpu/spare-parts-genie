@@ -1366,9 +1366,9 @@
   </script>
   <script>
     // Rebuild the live homepage without copying data or replacing event handlers.
-    (() => {
+    function playIntro() {
       const motion = matchMedia('(prefers-reduced-motion: reduce)');
-      if (motion.matches || scrollY || !Element.prototype.animate) return;
+      if (motion.matches || document.getElementById("cursor-intro") || !Element.prototype.animate) return;
       const canvas = document.createElement('canvas');
       const g = canvas.getContext('2d');
       if (!g || !g.roundRect) return;
@@ -1381,7 +1381,7 @@
       g.scale(dpr, dpr);
       const animations = [], jobs = [];
       const pace = 4 / 6.2;
-      const events = ['pointerdown','keydown','wheel','scroll','resize','pagehide','touchstart'];
+      const events = ['pointerdown','keydown','wheel','resize','pagehide','touchstart'];
       let frame, timer, done = false;
       function finish() {
         if (done) return;
@@ -1583,7 +1583,20 @@
         }
         draw(origin);
       } catch { finish(); }
-    })();
+    }
+
+    // A restored tab may reuse the document without rerunning scripts.
+    function enterSite() {
+      if (document.hidden) {
+        document.addEventListener('visibilitychange', enterSite, {once:true});
+        return;
+      }
+      playIntro();
+    }
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) enterSite();
+    });
+    enterSite();
   </script>
 </body>
 </html>
