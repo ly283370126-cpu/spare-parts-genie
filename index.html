@@ -534,7 +534,15 @@
     #scan-video{width:100%;height:100%;object-fit:contain}
     #scan-feedback{font-size:13px;color:var(--text-2);margin:8px 0 14px}
   </style>
-  <script defer src="./package/umd/index.min.js"></script>
+  <script>
+    const scannerReady = new Promise(resolve => {
+      const script = document.createElement('script');
+      script.src = './package/umd/index.min.js';
+      script.onload = () => resolve(window.ZXing);
+      script.onerror = () => resolve(null);
+      document.head.appendChild(script);
+    });
+  </script>
 </head>
 <body>
   <div class="shell-wrap">
@@ -1400,7 +1408,7 @@
       stopScanner?.();
       document.getElementById('modal-root').classList.add('hidden');
     };
-    window.openScanModal = () => {
+    window.openScanModal = (live = false) => {
       stopScanner?.();
       showModal(`
         <div style="display:flex;justify-content:space-between;align-items:center">
@@ -1413,7 +1421,7 @@
         <div id="scan-feedback" role="status">正在请求相机权限…</div>
         <div style="display:flex;gap:10px">
           <button id="scan-photo" class="btn btn-primary" style="flex:1">拍照识码</button>
-          <button class="btn" onclick="openScanModal()">重新扫码</button>
+          <button class="btn" onclick="openScanModal(true)">实时扫码</button>
           <input id="scan-file" hidden type="file" accept="image/*" capture="environment">
         </div>
         <p style="font-size:11px;color:var(--text-3)">请对准物料条码或二维码。图像仅在本机识别，不上传。</p>
@@ -1430,7 +1438,7 @@
         video.srcObject = null;
       }
       function suspend() {
-        if (document.hidden && !photo) closeModal();
+        if (document.hidden && stream && !photo) closeModal();
       }
       function key(e) { if (e.key==='Escape') closeModal(); }
       stopScanner = () => {
@@ -1444,11 +1452,19 @@
       document.addEventListener('visibilitychange',suspend);
       window.addEventListener('pagehide',closeModal);
       window.addEventListener('keydown',key);
-      if (!window.ZXing) {
-        feedback.textContent='识码组件未加载，请刷新页面重试。';
-        return;
+      let reader;
+      async function prepareReader() {
+        if (!window.ZXing) feedback.textContent='相机已就绪，正在加载识码组件…';
+        const lib = await scannerReady;
+        if (stopped) return false;
+        if (!lib) {
+          release();
+          feedback.textContent='识码组件下载失败，请检查网络并刷新页面。';
+          return false;
+        }
+        reader = new lib.MultiFormatReader();
+        return true;
       }
-      const reader = new ZXing.MultiFormatReader();
       function decode(source,w,h) {
         const scale = Math.min(1,(photo?1600:860)/Math.max(w,h));
         canvas.width = Math.round(w*scale);
@@ -1476,20 +1492,22 @@
         }
         if (!stopped) timer=setTimeout(scan,330);
       }
-      document.getElementById('scan-photo').onclick=()=>{
+      function takePhoto() {
         photo=true;
         release();
-        feedback.textContent='请选择照片，或点击重新扫码打开相机。';
+        video.parentElement.style.display='none';
+        feedback.textContent='请拍摄条码。如未弹出相机，请点「拍照识码」或「实时扫码」。';
         file.value='';
         file.click();
-      };
+      }
+      document.getElementById('scan-photo').onclick=takePhoto;
       file.onchange=()=>{
         if (!file.files.length) return;
         const img=new Image();
         const url=URL.createObjectURL(file.files[0]);
-        img.onload=()=>{
+        img.onload=async ()=>{
           URL.revokeObjectURL(url);
-          if (stopped) return;
+          if (stopped || !await prepareReader()) return;
           try {
             if (!decode(img,img.naturalWidth,img.naturalHeight)) feedback.textContent='未识别到条码，请靠近并对焦后重拍。';
           } catch {feedback.textContent='无法读取图片，请重拍。';}
@@ -1503,6 +1521,7 @@
           if (stopped || photo) return release();
           video.srcObject=stream;
           await video.play();
+          if (!(await prepareReader())) return;
           if (stopped || photo) return release();
           feedback.textContent='请将物料条码或二维码放入取景框内。';
           scan();
@@ -1511,7 +1530,10 @@
           if (!stopped && !photo) feedback.textContent=error.name==='NotAllowedError'?'未获得相机权限，请允许访问相机或拍照识码。':'无法开启实时相机，请拍照识码或使用系统浏览器。';
         }
       }
-      start();
+      // Keep native capture inside the original tap, before any async work.
+      const wechat = /MicroMessenger/i.test(navigator.userAgent);
+      if (!navigator.mediaDevices?.getUserMedia || (wechat && !live)) takePhoto();
+      else start();
     };
 
     window.openIssueModal = (id) => {
