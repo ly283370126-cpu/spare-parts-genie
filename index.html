@@ -414,8 +414,8 @@
         </div>
         <select id="role-select" class="role-pill" aria-label="权限分级">
           <option value="engineer">曲家韩 · 维修</option>
-          <option value="warehouse">张明 · 仓管</option>
-          <option value="manager">王总 · 主管</option>
+          <option value="warehouse">曲家韩 · 仓管</option>
+          <option value="manager">曲家韩 · 主管</option>
         </select>
       </header>
 
@@ -662,7 +662,7 @@
         ],
         repairs: [
           { date: '2026-10-12', line: '汽水一线 KRONES04', desc: '糖浆溅射镜头老化误报缺瓶，更换并重调灵敏度', user: '曲家韩', src: '0价值件 -1只' },
-          { date: '2026-07-25', line: '汽水一线 KRONES04', desc: '线缆磨损短路，整套更换并紧固扎带', user: '张建军', src: 'SAP出库 -1只' }
+          { date: '2026-07-25', line: '汽水一线 KRONES04', desc: '线缆磨损短路，整套更换并紧固扎带', user: '曲家韩', src: 'SAP出库 -1只' }
         ]
       },
       {
@@ -696,7 +696,7 @@
           { po: '4500902117', date: '2026-10-03', qty: '10个', price: 420, vendor: '费斯托西安办', lead: '3天' }
         ],
         repairs: [
-          { date: '2026-09-29', line: 'CAN 易拉罐线', desc: '阀芯卡滞致压头回位慢，更换后恢复节拍', user: '李明强', src: '0价值件 -1个' }
+          { date: '2026-09-29', line: 'CAN 易拉罐线', desc: '阀芯卡滞致压头回位慢，更换后恢复节拍', user: '曲家韩', src: '0价值件 -1个' }
         ]
       },
       {
@@ -713,7 +713,7 @@
           { po: '4500880412', date: '2026-09-01', qty: '30套', price: 185, vendor: '克朗斯原厂备件中心', lead: '10天' }
         ],
         repairs: [
-          { date: '2026-10-08', line: '汽水一线 KRONES04', desc: '18号阀微渗二氧化碳，例行保养更换密封套', user: '王磊', src: '0价值件 -2套' }
+          { date: '2026-10-08', line: '汽水一线 KRONES04', desc: '18号阀微渗二氧化碳，例行保养更换密封套', user: '曲家韩', src: '0价值件 -2套' }
         ]
       },
       {
@@ -747,7 +747,7 @@
           { po: '4500899100', date: '2026-09-25', qty: '12套', price: 210, vendor: 'SKF 西安授权商', lead: '4天' }
         ],
         repairs: [
-          { date: '2026-09-14', line: 'WT 水处理系统', desc: '泵组振动值超标，拆检更换驱动端轴承', user: '张建军', src: 'SAP出库 -2套' }
+          { date: '2026-09-14', line: 'WT 水处理系统', desc: '泵组振动值超标，拆检更换驱动端轴承', user: '曲家韩', src: 'SAP出库 -2套' }
         ]
       },
       {
@@ -764,7 +764,7 @@
           { po: '4500877103', date: '2026-08-22', qty: '10只', price: 290, vendor: '易福门陕西经销', lead: '3天' }
         ],
         repairs: [
-          { date: '2026-09-05', line: 'M18 装箱线', desc: '机械撞击导致端面破损，更换并重新校零', user: '王磊', src: '0价值件 -1只' }
+          { date: '2026-09-05', line: 'M18 装箱线', desc: '机械撞击导致端面破损，更换并重新校零', user: '曲家韩', src: '0价值件 -1只' }
         ]
       },
       {
@@ -781,7 +781,7 @@
           { po: '4500889012', date: '2026-09-12', qty: '6根', price: 640, vendor: '诺信工业备件', lead: '7天' }
         ],
         repairs: [
-          { date: '2026-09-30', line: '汽水二线贴标机', desc: '升温缓慢阻值漂移，更换加热棒', user: '李明强', src: 'SAP出库 -1根' }
+          { date: '2026-09-30', line: '汽水二线贴标机', desc: '升温缓慢阻值漂移，更换加热棒', user: '曲家韩', src: 'SAP出库 -1根' }
         ]
       },
       {
@@ -798,7 +798,7 @@
           { po: '4500861099', date: '2026-07-28', qty: '12套', price: 155, vendor: 'NSK 授权代理', lead: '4天' }
         ],
         repairs: [
-          { date: '2026-08-27', line: 'CAN 易拉罐线', desc: '输送带驱动端异响，更换 UCP206 总成', user: '张建军', src: '0价值件 -1套' }
+          { date: '2026-08-27', line: 'CAN 易拉罐线', desc: '输送带驱动端异响，更换 UCP206 总成', user: '曲家韩', src: '0价值件 -1套' }
         ]
       }
     ];
@@ -960,8 +960,8 @@
     function renderHome() {
       const roleInfo = {
         engineer: ['曲家韩', '维修工程师'],
-        warehouse: ['张明', '仓库管理员'],
-        manager: ['王总', '车间主管 · 全权']
+        warehouse: ['曲家韩', '仓库管理员'],
+        manager: ['曲家韩', '车间主管 · 全权']
       }[state.role];
       document.getElementById('hero-user').textContent = roleInfo[0];
       document.getElementById('hero-role-tag').textContent = roleInfo[1];
