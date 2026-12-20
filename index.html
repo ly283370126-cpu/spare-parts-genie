@@ -490,13 +490,58 @@
     body.touring{padding-bottom:220px;overflow-anchor:none}
     @media(max-width:360px){#tour-panel{padding:9px}#tour-title{font-size:13px}#tour button{padding:7px}}
   </style>
+  <script>
+    function syncTheme() {
+      const hour = new Date().getHours();
+      const day = hour >= 7 && hour < 19;
+      document.documentElement.classList.toggle('day',day);
+      document.querySelector('meta[name="theme-color"]').content = day ? '#edf5ff' : '#0b0f19';
+    }
+    syncTheme();
+    setInterval(syncTheme, 15000);
+    window.addEventListener('pageshow',syncTheme);
+    document.addEventListener('visibilitychange',syncTheme);
+  </script>
+  <style>
+    html.day {
+      --bg:#f1f6fc;--outer-bg:#e2edf9;--surface:#fff;--surface-2:#f1f6fc;--surface-hover:#e1eeff;
+      --surface-grad:linear-gradient(145deg,#fff,#f7faff);
+      --text:#102541;--text-2:#354e6a;--text-3:#526985;--primary:#195bc4;
+      --border:#193e711d;--border-strong:#16396538;--primary-bg:#e4efff;
+      --warning:#9c5200;--warning-bg:#fff1d4;--success:#067454;--success-bg:#dcf8ec;
+      --danger:#bc2836;--purple:#763ab4;--shadow-card:0 5px 16px #1d477413;--shadow-lg:0 18px 45px #14395a26;
+    }
+    html.day,html.day body{color-scheme:light}
+    html.day.entering::before{background:radial-gradient(#b4c9e0 1px,transparent 1px) center/24px 24px #edf5ff}
+    .day #liquid-metal{filter:grayscale(1) invert(1) sepia(.15) hue-rotate(165deg);opacity:.55}
+    .day .shell-wrap .app-frame{background:#f3f8ffb5;box-shadow:var(--shadow-lg);border-color:var(--border)}
+    .day .topbar,.day .bottom-nav{background:#ffffffed;border-color:var(--border)}
+    .day .role-pill,.day .role-pill option,.day .modal-sheet,.day .detail-actions{background:var(--surface);color:var(--text)}
+    .day .hero-card{background:linear-gradient(115deg,#fff,#e0efff);color:var(--text);border-color:#bcd6f7;box-shadow:var(--shadow-card)}
+    .day .hero-metrics{border-color:var(--border)}
+    .day .gtab:not(.active){color:#c6d6ee}
+    .day .b-neutral,.day .bar-track,.day .btn:not(.btn-primary):hover{background:#e6eef9}
+    .day .btn-primary:hover{background:var(--primary-grad)}
+    .day .part-card:hover,.day .portal-tile:hover{background:#edf5ff}
+    .day :is(.scan-btn,.b-primary,.gtab.active,.tab-btn.active,.bnav-btn.active,[style*="color:#60a5fa"],[style*="color:#93c5fd"]){color:#1557b8!important}
+    .day #demo-launch{background:linear-gradient(110deg,#124bb8,#2872dc);border-color:#215ec1}
+    .day #demo-launch small{color:#e7f5ff}
+    .day #tour-panel,.day #tour-scene{background:#f9fcff;color:var(--text);border-color:#b0caed;box-shadow:var(--shadow-lg)}
+    .day #tour small,.day #tour-note,.day #tour-step{color:#365681}
+    .day #tour .focus{background:#deeeff;color:#164996}
+    .day #tour .tour-row{border-color:var(--border)}
+    .day #tour button:not(#tour-next):not(#tour-action){background:#eaf2fa;color:var(--text);border-color:var(--border)}
+    #scan-video{width:100%;height:100%;object-fit:contain}
+    #scan-feedback{font-size:13px;color:var(--text-2);margin:8px 0 14px}
+  </style>
+  <script defer src="./package/umd/index.min.js"></script>
 </head>
 <body>
   <div class="shell-wrap">
     <canvas id="liquid-metal" aria-hidden="true"></canvas>
     <!-- 桌面端视口切换 -->
     <div class="desktop-bar">
-      <div><strong style="color:#f3f6fc;">备件智能管理精灵</strong> · 黑龙江厂 · 全站深墨蓝精工暗夜版</div>
+      <div><strong style="color:var(--text);">备件智能管理精灵</strong> · 黑龙江厂 · 昼夜自动切换</div>
       <div style="display:flex;align-items:center;gap:8px;">
         <button id="btn-mob" class="btn btn-sm btn-primary">手机端视口 (430px)</button>
         <button id="btn-wide" class="btn btn-sm">桌面宽屏控制台</button>
@@ -940,18 +985,10 @@
         </svg>`;
       }
       if (mode === 2) {
-        return `<svg ${box}>
-          <rect x="32" y="12" width="216" height="96" rx="8" fill="#131c2e" stroke="rgba(255,255,255,0.16)" stroke-width="1.2"/>
-          <rect x="32" y="12" width="216" height="23" rx="7" fill="rgba(59,130,246,0.22)"/>
-          <text x="44" y="27" fill="#93c5fd" font-size="10" font-weight="700">${p.brand} · 原厂铭牌信息</text>
-          <text x="44" y="53" fill="#a3b1c6" font-size="10" font-family="monospace">MAT: ${p.id}</text>
-          <text x="44" y="70" fill="#f3f6fc" font-size="10.5" font-weight="700" font-family="monospace">MOD: ${p.model}</text>
-          <text x="44" y="88" fill="#8fa0b8" font-size="9.5">${p.param}</text>
-          <rect x="204" y="45" width="32" height="32" rx="4" fill="#f3f6fc"/>
-          <rect x="209" y="50" width="8" height="8" fill="#0b101b"/><rect x="223" y="50" width="8" height="8" fill="#0b101b"/>
-          <rect x="209" y="64" width="8" height="8" fill="#0b101b"/><rect x="223" y="64" width="5" height="5" fill="#0b101b"/>
-          <text x="140" y="122" text-anchor="middle" fill="#6c7a93" font-size="9.5">铭牌核对 · 支持扫码枪直接读取二维码</text>
-        </svg>`;
+        return `<div style="display:flex;align-items:center;gap:10px;padding:4px;color:#e4edff;font-size:11px">
+          <img src="./codes/${p.id}.png" width="116" height="116" alt="物料码 ${p.id}">
+          <div style="min-width:0;overflow-wrap:anywhere"><b>${p.brand}</b><br>物料号 ${p.id}<br>${p.model}<br><span style="color:#a8bdd8">${p.param}</span></div>
+        </div>`;
       }
       const t = p.svg;
       if (t === 'sensor') return `<svg ${box}>
@@ -1358,23 +1395,123 @@
       document.getElementById('modal-sheet').innerHTML = html;
       document.getElementById('modal-root').classList.remove('hidden');
     }
-    window.closeModal = () => document.getElementById('modal-root').classList.add('hidden');
-
+    let stopScanner = null;
+    window.closeModal = () => {
+      stopScanner?.();
+      document.getElementById('modal-root').classList.add('hidden');
+    };
     window.openScanModal = () => {
+      stopScanner?.();
       showModal(`
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <strong style="font-size:15px;">扫码 / 拍照识别备件</strong>
-          <button class="btn btn-sm" onclick="closeModal()">关闭</button>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong>扫码识件</strong><button class="btn btn-sm" onclick="closeModal()">关闭</button>
         </div>
-        <div class="scan-box">
+        <div class="scan-box" style="height:min(36vh,300px)">
+          <video id="scan-video" muted autoplay playsinline webkit-playsinline></video>
           <div class="scan-line"></div>
-          <div style="text-align:center;">对准货架库位码、物料条码或电气标签<br><span style="font-size:11px;color:var(--text-3);">模拟工业扫码识别（点下方快捷识别）</span></div>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <button class="btn btn-primary" onclick="closeModal();openPartFromAnywhere('A000001384');toast('识别成功：SICK 光电开关 A000001384')">识别 A000001384</button>
-          <button class="btn" onclick="closeModal();openPartFromAnywhere('A000001382');toast('识别成功：西门子 PLC 卡 A000001382')">识别 PLC 存储卡</button>
+        <div id="scan-feedback" role="status">正在请求相机权限…</div>
+        <div style="display:flex;gap:10px">
+          <button id="scan-photo" class="btn btn-primary" style="flex:1">拍照识码</button>
+          <button class="btn" onclick="openScanModal()">重新扫码</button>
+          <input id="scan-file" hidden type="file" accept="image/*" capture="environment">
         </div>
+        <p style="font-size:11px;color:var(--text-3)">请对准物料条码或二维码。图像仅在本机识别，不上传。</p>
       `);
+      const video = document.getElementById('scan-video');
+      const feedback = document.getElementById('scan-feedback');
+      const file = document.getElementById('scan-file');
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d',{willReadFrequently:true});
+      let stream, timer, stopped = false, photo = false;
+      function release() {
+        clearTimeout(timer);
+        stream?.getTracks().forEach(track=>track.stop());
+        video.srcObject = null;
+      }
+      function suspend() {
+        if (document.hidden && !photo) closeModal();
+      }
+      function key(e) { if (e.key==='Escape') closeModal(); }
+      stopScanner = () => {
+        stopped = true;
+        release();
+        document.removeEventListener('visibilitychange',suspend);
+        window.removeEventListener('pagehide',closeModal);
+        window.removeEventListener('keydown',key);
+        stopScanner = null;
+      };
+      document.addEventListener('visibilitychange',suspend);
+      window.addEventListener('pagehide',closeModal);
+      window.addEventListener('keydown',key);
+      if (!window.ZXing) {
+        feedback.textContent='识码组件未加载，请刷新页面重试。';
+        return;
+      }
+      const reader = new ZXing.MultiFormatReader();
+      function decode(source,w,h) {
+        const scale = Math.min(1,(photo?1600:860)/Math.max(w,h));
+        canvas.width = Math.round(w*scale);
+        canvas.height = Math.round(h*scale);
+        ctx.drawImage(source,0,0,canvas.width,canvas.height);
+        const luminance = new ZXing.HTMLCanvasElementLuminanceSource(canvas);
+        const bitmap = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(luminance));
+        let value;
+        try { value = reader.decode(bitmap).getText().trim().toUpperCase(); }
+        catch { return false; }
+        const tokens = value.split(/[^A-Z0-9-]+/).filter(Boolean);
+        const matches = PARTS.filter(p=>[p.id,p.location,...p.elecTag.split(' / ')].some(code=>tokens.includes(code.toUpperCase())));
+        if (matches.length===1) {
+          closeModal();
+          openPartFromAnywhere(matches[0].id);
+          toast('已识别 '+matches[0].id);
+        } else feedback.textContent = matches.length ? '匹配多个备件，请扫描具体物料号。' : '已读到条码，但备件库中没有匹配项。';
+        return true;
+      }
+      function scan() {
+        if (stopped || photo) return;
+        if (video.readyState>=2 && video.videoWidth) {
+          try { decode(video,video.videoWidth,video.videoHeight); }
+          catch { release(); feedback.textContent='预览不可用，请拍照识码。'; return; }
+        }
+        if (!stopped) timer=setTimeout(scan,330);
+      }
+      document.getElementById('scan-photo').onclick=()=>{
+        photo=true;
+        release();
+        feedback.textContent='请选择照片，或点击重新扫码打开相机。';
+        file.value='';
+        file.click();
+      };
+      file.onchange=()=>{
+        if (!file.files.length) return;
+        const img=new Image();
+        const url=URL.createObjectURL(file.files[0]);
+        img.onload=()=>{
+          URL.revokeObjectURL(url);
+          if (stopped) return;
+          try {
+            if (!decode(img,img.naturalWidth,img.naturalHeight)) feedback.textContent='未识别到条码，请靠近并对焦后重拍。';
+          } catch {feedback.textContent='无法读取图片，请重拍。';}
+        };
+        img.onerror=()=>{ URL.revokeObjectURL(url); feedback.textContent='照片无法读取，请重拍。'; };
+        img.src=url;
+      };
+      async function start() {
+        try {
+          stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+          if (stopped || photo) return release();
+          video.srcObject=stream;
+          await video.play();
+          if (stopped || photo) return release();
+          feedback.textContent='请将物料条码或二维码放入取景框内。';
+          scan();
+        } catch (error) {
+          release();
+          if (!stopped && !photo) feedback.textContent=error.name==='NotAllowedError'?'未获得相机权限，请允许访问相机或拍照识码。':'无法开启实时相机，请拍照识码或使用系统浏览器。';
+        }
+      }
+      start();
     };
 
     window.openIssueModal = (id) => {
@@ -1695,7 +1832,7 @@
           if (t>=6200) return finish();
           g.clearRect(0,0,w,h);
           g.globalAlpha = clamp((1050-t)/650);
-          g.fillStyle='#080f1d'; g.fillRect(0,0,w,h);
+          g.fillStyle=document.documentElement.classList.contains('day')?'#edf5ff':'#080f1d'; g.fillRect(0,0,w,h);
           g.globalAlpha = .16*clamp((5500-t)/1000);
           g.fillStyle='#7aa8dc';
           for (let x=w%24/2;x<w;x+=24) for (let y=12;y<h;y+=24) g.fillRect(x,y,1.3,1.3);
