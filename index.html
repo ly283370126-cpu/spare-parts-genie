@@ -4,6 +4,37 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0b0f19" />
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      html.entering::before {
+        content: ""; position: fixed; inset: 0; z-index: 2147483646;
+        background: radial-gradient(#20344e 1px, transparent 1px) center/24px 24px #080f1d;
+        pointer-events: none;
+      }
+      html.entering::after {
+        content: ""; position: fixed; left: 50%; top: 50%; z-index: 2147483647;
+        width: 16px; height: 21px; background: #60d6ff; pointer-events: none;
+        clip-path: polygon(0 0,100% 54%,60% 58%,85% 90%,60% 100%,36% 66%,5% 90%);
+        animation: cursor-arrival .8s ease-in-out infinite alternate;
+      }
+      @keyframes cursor-arrival {
+        from { transform: translate(-30px,18px) rotate(-14deg); }
+        to { transform: translate(22px,-18px) rotate(12deg); }
+      }
+    }
+  </style>
+  <script>
+    // Cover the document before the browser receives any dashboard markup.
+    function coverDashboard() {
+      document.documentElement.classList.add('entering');
+    }
+    function revealIntro() {
+      document.documentElement.classList.remove('entering');
+    }
+    coverDashboard();
+    window.addEventListener('pagehide', coverDashboard);
+    window.addEventListener('load', () => setTimeout(revealIntro, 1500), {once:true});
+  </script>
   <title>备件智能管理精灵 · 黑龙江厂移动工作台</title>
   <style>
     /* 全局统一深墨蓝精工工业美学（对标首页总控卡质感 + Apple Pro / 字节 Arco Dark） */
@@ -1534,17 +1565,17 @@
         const radius = .24+.23*(.5+.5*Math.sin(i*1.7+t*.002));
         const sx = w*.5+Math.cos(orbit)*Math.min(w,920)*radius;
         const sy = h*.5+Math.sin(orbit)*h*radius;
-        const fly = smooth(clamp((t-i*9)/650));
+        const fly = smooth(clamp((t+360-i*9)/850));
         const busy = enter*(1-release);
-        x = x*busy + (sx+(1-fly)*Math.cos(angle)*w)*(1-busy);
-        y = y*busy + (sy+(1-fly)*Math.sin(angle)*h)*(1-busy);
+        x = x*busy + (sx+(1-fly)*Math.cos(angle)*w*.32)*(1-busy);
+        y = y*busy + (sy+(1-fly)*Math.sin(angle)*h*.32)*(1-busy);
         x += leave*Math.cos(angle)*w;
         y += leave*Math.sin(angle)*h;
         g.save();
         g.translate(x,y);
         const size = (job.small ? .68 : .94) + busy*.12;
         g.scale(size,size);
-        g.globalAlpha = fly*(1-leave)*(.48+.52*Math.max(busy,clamp(1-t/1900)));
+        g.globalAlpha = Math.min(1,fly*2)*(1-leave)*(.48+.52*Math.max(busy,clamp(1-t/1900)));
         if (t>=start && p<1 && !copy && !job.place) {
           g.lineWidth=2;
           if (steps) { line(-4,-9,4,-9); line(0,-9,0,9); line(-4,9,4,9); }
@@ -1591,7 +1622,7 @@
         document.addEventListener('visibilitychange', enterSite, {once:true});
         return;
       }
-      playIntro();
+      try { playIntro(); } finally { revealIntro(); }
     }
     window.addEventListener('pageshow', event => {
       if (event.persisted) enterSite();
