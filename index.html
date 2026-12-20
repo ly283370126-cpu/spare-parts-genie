@@ -1380,6 +1380,7 @@
       canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:110';
       g.scale(dpr, dpr);
       const animations = [], jobs = [];
+      const pace = 1.68;
       const events = ['pointerdown','keydown','wheel','scroll','resize','pagehide','touchstart'];
       let frame, timer, done = false;
       function finish() {
@@ -1397,7 +1398,7 @@
       const colors = ['#60d6ff','#aa96ff','#4fe0b1','#ffbd68','#ff89ac','#78aaff'];
       const arrow = new Path2D('M0 0 L17 11 L10 12 L14 19 L10 21 L6 14 L1 19 Z');
       function animate(el, frames, delay, duration, easing = 'linear') {
-        animations.push(el.animate(frames, {delay, duration, easing, fill:'backwards'}));
+        animations.push(el.animate(frames, {delay:delay*pace, duration:duration*pace, easing, fill:'backwards'}));
       }
       function prepare() {
         const tiles = [...document.querySelectorAll('#page-home .portal-tile')];
@@ -1405,6 +1406,8 @@
         const nodes = document.querySelectorAll(
           '.desktop-bar,.topbar,#page-home > :not(.portal-grid),#page-home .portal-tile,.bottom-nav'
         );
+        // Measure before animations can shift any descendants.
+        const pending = [];
         for (const el of nodes) {
           const b = el.getBoundingClientRect();
           if (!b.width || b.top >= h) continue;
@@ -1418,6 +1421,7 @@
           if (k >= 0) start = [2240,3030,3320,3610][k] ?? 3750;
           const duration = k > 0 ? 850 : 690;
           const dx = first.x-b.x, dy = first.y-b.y;
+          pending.push(() => {
           if (k > 0) {
             animate(el, [
               {translate:dx+'px '+dy+'px', opacity:0},
@@ -1430,6 +1434,7 @@
               {clipPath:'inset(0 0 0 0 round 0px)',opacity:1}
             ], start, duration, 'cubic-bezier(.42,0,.58,1)');
           }
+          });
           jobs.push({b,start,duration,copy:k>0,dx,dy});
         }
         const labels = ['.brand-title','.hero-card > div:first-child > div > div:first-child',
@@ -1446,11 +1451,40 @@
             start,duration,'steps('+steps+',end)');
           jobs.push({b,start,duration,steps});
         });
-        document.querySelectorAll('.hm-val,.pt-ico,.pt-title').forEach((el,i) => {
-          const k = tiles.indexOf(el.closest('.portal-tile'));
-          const start = k < 0 ? 2150+i*135 : [2840,3660,3950,4240][k];
-          animate(el,[{opacity:0,scale:'.78'},{opacity:1,scale:'1.08',offset:.7},{opacity:1,scale:'1'}],start,410);
+        // Give each detail its own cursor after its container has landed.
+        function detail(el,start,duration,typing=false) {
+          if (!el) return;
+          const b = el.getBoundingClientRect();
+          if (!b.width || b.y >= h || b.bottom <= 0) return;
+          if (typing) {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            const text = range.getBoundingClientRect();
+            const steps = Math.max(1, el.textContent.trim().length);
+            animate(el,[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 '+Math.max(0,b.right-text.right-1)+'px 0 0)'}],
+              start,duration,'steps('+steps+',end)');
+            jobs.push({b:text,start,duration,steps,small:true});
+          } else {
+            animate(el,[{opacity:0,translate:'0px 12px',scale:'.72'},
+              {opacity:1,translate:'0px -2px',scale:'1.06',offset:.76},
+              {opacity:1,translate:'0px 0px',scale:'1'}],start,duration);
+            jobs.push({b,start,duration,place:true,small:true});
+          }
+        }
+        ['.brand-logo','.brand-sub','#hero-role-tag','.scan-btn'].forEach((sel,i)=>
+          detail(document.querySelector(sel),[1290,1650,1920,2520][i],360));
+        document.querySelectorAll('.hm-val').forEach((el,i)=>detail(el,2070+i*185,420));
+        document.querySelectorAll('.hm-label').forEach((el,i)=>detail(el,2420+i*185,410));
+        tiles.forEach((tile,i)=>{
+          const at = [2940,3890,4180,4470][i] ?? 4470;
+          detail(tile.querySelector('.pt-ico'),at,290);
+          detail(tile.querySelector('.badge'),at+80,290);
+          detail(tile.querySelector('.pt-title'),at+165,330,true);
+          detail(tile.querySelector('.pt-sub'),at+310,410,true);
         });
+        document.querySelectorAll('.bnav-btn').forEach((el,i)=>detail(el,4640+i*115,300));
+        document.querySelectorAll('#home-low-list > *').forEach((el,i)=>detail(el,4540+i*105,330));
+        pending.forEach(run => run());
       }
       function line(x,y,u,v) {
         g.beginPath(); g.moveTo(x,y); g.lineTo(u,v); g.stroke();
@@ -1462,7 +1496,9 @@
         let x = b.x, y = b.y;
         g.strokeStyle = g.fillStyle = color;
         g.lineWidth = 1.25;
-        if (steps) {
+        if (job.place) {
+          x += b.width*.72; y += b.height*.57 + 12*(1-q);
+        } else if (steps) {
           x += b.width*Math.floor(p*steps)/steps;
           y += b.height/2;
         } else if (copy) {
@@ -1470,7 +1506,9 @@
         }
         if (t >= start && t < start+duration+290) {
           g.globalAlpha = clamp((start+duration+290-t)/290);
-          if (steps) {
+          if (job.place) {
+            g.beginPath(); g.arc(x,y,3+10*p,0,Math.PI*2); g.stroke();
+          } else if (steps) {
             g.fillRect(x,y-b.height/2,2,b.height);
           } else {
             const a = b.width*(copy ? 1 : q), c = b.height*(copy ? 1 : q);
@@ -1487,22 +1525,27 @@
         }
         g.globalAlpha = 1;
         if (copy) { x += b.width*.72; y += b.height*.32; }
-        else if (!steps) { x += b.width*q; y += b.height*q; }
+        else if (!steps && !job.place) { x += b.width*q; y += b.height*q; }
         const angle = i*2.4;
-        const enter = smooth(clamp((t-70*(i%6))/(start-70*(i%6))));
-        const leave = smooth(clamp((t-start-duration-160)/(5590-start-duration-160+35*(i%5))));
-        const orbit = angle + t*.0018;
-        const sx = w*.5+Math.cos(orbit)*Math.min(w*.43,320);
-        const sy = h*.5+Math.sin(orbit)*h*.41;
-        const fly = smooth(clamp((t-i*18)/680));
-        x = x*enter + (sx+(1-fly)*Math.cos(angle)*w)*(1-enter);
-        y = y*enter + (sy+(1-fly)*Math.sin(angle)*h)*(1-enter);
+        const enter = smooth(clamp((t-start+880)/880));
+        const release = smooth(clamp((t-start-duration-105)/640));
+        const leave = smooth(clamp((t-5140-i%7*53)/700));
+        const orbit = angle + t*(.0011+.00012*(i%5));
+        const radius = .24+.23*(.5+.5*Math.sin(i*1.7+t*.002));
+        const sx = w*.5+Math.cos(orbit)*Math.min(w,920)*radius;
+        const sy = h*.5+Math.sin(orbit)*h*radius;
+        const fly = smooth(clamp((t-i*9)/650));
+        const busy = enter*(1-release);
+        x = x*busy + (sx+(1-fly)*Math.cos(angle)*w)*(1-busy);
+        y = y*busy + (sy+(1-fly)*Math.sin(angle)*h)*(1-busy);
         x += leave*Math.cos(angle)*w;
         y += leave*Math.sin(angle)*h;
         g.save();
         g.translate(x,y);
-        g.globalAlpha = fly*(1-leave);
-        if (t>=start && p<1 && !copy) {
+        const size = (job.small ? .68 : .94) + busy*.12;
+        g.scale(size,size);
+        g.globalAlpha = fly*(1-leave)*(.48+.52*Math.max(busy,clamp(1-t/1900)));
+        if (t>=start && p<1 && !copy && !job.place) {
           g.lineWidth=2;
           if (steps) { line(-4,-9,4,-9); line(0,-9,0,9); line(-4,9,4,9); }
           else { line(-8,0,8,0); line(0,-8,0,8); }
@@ -1523,15 +1566,15 @@
         document.body.append(canvas);
         events.forEach(type => window.addEventListener(type,finish,{passive:true}));
         motion.addEventListener('change',finish);
-        timer = setTimeout(finish,6200);
+        timer = setTimeout(finish,6500*pace);
         const origin = performance.now();
         function draw(now) {
-          const t = now-origin;
-          if (t>=5800) return finish();
+          const t = (now-origin)/pace;
+          if (t>=6200) return finish();
           g.clearRect(0,0,w,h);
           g.globalAlpha = clamp((1050-t)/650);
           g.fillStyle='#080f1d'; g.fillRect(0,0,w,h);
-          g.globalAlpha = .16*clamp((5000-t)/1000);
+          g.globalAlpha = .16*clamp((5500-t)/1000);
           g.fillStyle='#7aa8dc';
           for (let x=w%24/2;x<w;x+=24) for (let y=12;y<h;y+=24) g.fillRect(x,y,1.3,1.3);
           g.globalAlpha=1;
