@@ -1402,7 +1402,7 @@
       if (motion.matches || document.getElementById("cursor-intro") || !Element.prototype.animate) return;
       const canvas = document.createElement('canvas');
       const g = canvas.getContext('2d');
-      if (!g || !g.roundRect) return;
+      if (!g) return;
       const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
       canvas.width = w * dpr;
       canvas.height = h * dpr;
@@ -1412,8 +1412,11 @@
       g.scale(dpr, dpr);
       const animations = [], jobs = [];
       const pace = 4 / 6.2;
-      const events = ['pointerdown','keydown','wheel','resize','pagehide','touchstart'];
+      const events = ['pointerdown','keydown','wheel','pagehide','touchstart'];
       let frame, timer, done = false;
+      function suspend() {
+        if (document.hidden) finish();
+      }
       function finish() {
         if (done) return;
         done = true;
@@ -1421,7 +1424,8 @@
         clearTimeout(timer);
         animations.forEach(a => a.cancel());
         events.forEach(type => window.removeEventListener(type, finish));
-        motion.removeEventListener('change', finish);
+        motion.removeEventListener?.('change', finish);
+        document.removeEventListener('visibilitychange', suspend);
         canvas.remove();
       }
       const clamp = n => Math.max(0, Math.min(1, n));
@@ -1596,7 +1600,8 @@
         prepare();
         document.body.append(canvas);
         events.forEach(type => window.addEventListener(type,finish,{passive:true}));
-        motion.addEventListener('change',finish);
+        motion.addEventListener?.('change',finish);
+        document.addEventListener('visibilitychange', suspend);
         timer = setTimeout(finish,6500*pace);
         const origin = performance.now();
         function draw(now) {
@@ -1616,14 +1621,17 @@
       } catch { finish(); }
     }
 
-    // A restored tab may reuse the document without rerunning scripts.
+    // WebViews can preload the document or restore it without another load.
     function enterSite() {
-      if (document.hidden) {
-        document.addEventListener('visibilitychange', enterSite, {once:true});
-        return;
-      }
+      if (document.hidden || document.prerendering) return;
       try { playIntro(); } finally { revealIntro(); }
     }
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) coverDashboard();
+      else if (document.querySelector('#page-home:not(.hidden)')) enterSite();
+      else revealIntro();
+    });
+    document.addEventListener('prerenderingchange', enterSite);
     window.addEventListener('pageshow', event => {
       if (event.persisted) enterSite();
     });
