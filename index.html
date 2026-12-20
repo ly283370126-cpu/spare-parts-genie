@@ -1365,71 +1365,66 @@
     renderAll();
   </script>
   <script>
-    // One-shot cursor swarm. Keep the workspace interactive throughout.
+    // Cursor teams carry the actual dashboard components into place.
     (() => {
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const layer = document.createElement('canvas');
-      const ctx = layer.getContext('2d');
-      if (!ctx) return;
+      if (!Element.prototype.animate || matchMedia('(prefers-reduced-motion: reduce)').matches || scrollY) return;
+      const nodes = document.querySelectorAll(
+        '.desktop-bar, .topbar, #page-home > :not(.portal-grid), .portal-tile, .bottom-nav'
+      );
+      const parts = Array.from(nodes, el => ({ el, box: el.getBoundingClientRect() }))
+        .filter(({ box }) => box.width && box.top < innerHeight && box.bottom > 0);
+      if (!parts.length) return;
+      const layer = document.createElement('div');
       layer.id = 'cursor-intro';
       layer.setAttribute('aria-hidden', 'true');
-      layer.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:110';
-      const w = innerWidth, h = innerHeight, scale = Math.min(devicePixelRatio || 1, 2);
-      layer.width = Math.round(w * scale);
-      layer.height = Math.round(h * scale);
-      ctx.scale(scale, scale);
+      layer.style.cssText = 'position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:110';
       document.body.append(layer);
-      let x = w / 2, y = h / 2, tx = x, ty = y;
-      const move = e => { tx = e.clientX; ty = e.clientY; };
-      window.addEventListener('pointermove', move);
-      const arrow = new Path2D('M0 0 L5 14 L7.5 8 L14 5 Z');
-      const radius = Math.min(w, h) * .19;
-      const swarm = Array.from({length: w < 600 ? 27 : 52}, (_, i) => ({
-        angle: i * 2.39996, depth: Math.random(), delay: Math.random() * .28,
-        color: ['#73dcff', '#94bfff', '#e3fbff', '#498aff'][i % 4]
-      }));
-      const clamp = n => Math.max(0, Math.min(1, n));
-      const start = performance.now();
-      let last = start;
-      function draw(now) {
-        const t = Math.max(0, (now - start) / 1000);
-        if (t >= 2.2) {
-          window.removeEventListener('pointermove', move);
-          layer.remove();
-          return;
-        }
-        const ease = 1 - Math.exp(-Math.max(0, now - last) / 105);
-        last = now;
-        x += (tx - x) * ease;
-        y += (ty - y) * ease;
-        ctx.clearRect(0, 0, w, h);
-        const fade = clamp((2.2 - t) / .55);
-        for (const p of swarm) {
-          const age = t - p.delay;
-          if (age <= 0) continue;
-          const flight = (1 - clamp(age / 1.22)) ** 3;
-          const burst = clamp((t - 1.55) / .65) ** 2;
-          const a = p.angle + age * (1.1 + p.depth);
-          const r = (18 + radius * p.depth) * (1 - .72 * clamp(age / 1.5))
-                    + flight * Math.hypot(w, h) * .6 + burst * radius * 2;
-          ctx.save();
-          ctx.translate(x + r * Math.cos(a), y + r * Math.sin(a));
-          ctx.rotate(a - Math.PI / 4);
-          const size = .56 + .62 * p.depth;
-          ctx.scale(size, size);
-          ctx.globalAlpha = fade * clamp(age * 6) * .9;
-          ctx.fillStyle = p.color;
-          ctx.strokeStyle = '#112957';
-          ctx.lineWidth = 1.4;
-          ctx.shadowColor = p.color;
-          ctx.shadowBlur = 7;
-          ctx.stroke(arrow);
-          ctx.fill(arrow);
-          ctx.restore();
-        }
-        requestAnimationFrame(draw);
+      const animations = [];
+      const events = ['pointerdown', 'keydown', 'wheel', 'scroll', 'resize', 'pagehide'];
+      function finish() {
+        events.forEach(type => window.removeEventListener(type, finish));
+        animations.forEach(animation => animation.cancel());
+        layer.remove();
       }
-      requestAnimationFrame(draw);
+      events.forEach(type => window.addEventListener(type, finish, { passive: true }));
+      try {
+        parts.forEach(({ el, box }, i) => {
+          const delay = 1450 * i / Math.max(1, parts.length - 1);
+          const dx = (i % 2 ? 1 : -1) * Math.min(150, box.width * .43);
+          const dy = i % 3 === 0 ? -64 : 85;
+          const shift = dx + 'px ' + dy + 'px';
+          const timing = { delay: delay + 320, duration: 1250, easing: 'cubic-bezier(.32,.06,.14,1)', fill: 'backwards' };
+          animations.push(el.animate([
+            { translate: shift, opacity: 0 },
+            { opacity: .86, offset: .5 },
+            { translate: '0px 0px', opacity: 1 }
+          ], timing));
+          const group = document.createElement('div');
+          group.style.cssText = 'position:absolute;inset:0';
+          layer.append(group);
+          animations.push(group.animate([{ translate: shift }, { translate: '0px 0px' }], timing));
+          const count = box.width > 300 ? 5 : 3;
+          for (let j = 0; j < count; j++) {
+            const pointer = document.createElement('span');
+            const x = box.left + box.width * (j + .5) / count;
+            const y = box.top + Math.min(box.height, innerHeight - box.top) * (j % 2 ? .22 : .76);
+            const color = ['#74dcff', '#ffffff', '#86aaff'][(i+j)%3];
+            pointer.style.cssText = `position:absolute;left:${x}px;top:${y}px;color:${color};filter:drop-shadow(0 1px 3px #071833)`;
+            pointer.innerHTML = '<svg width="19" height="22" viewBox="0 0 19 22"><path d="M2 1L17 12L10.5 12.5L14 19L10 21L6.5 14L2 18Z" fill="currentColor" stroke="#132c57" stroke-linejoin="round"/></svg>';
+            group.append(pointer);
+            const fromX = ((i+j)%2 ? innerWidth : 0) - x - dx;
+            const fromY = innerHeight * Math.random() - y - dy;
+            animations.push(pointer.animate([
+              { translate: fromX+'px '+fromY+'px', opacity: 0 },
+              { opacity: 1, offset: .09 },
+              { translate: '0px 0px', offset: .19 },
+              { translate: '0px 0px', opacity: 1, offset: .8 },
+              { translate: '12px 18px', opacity: 0 }
+            ], { delay: delay + j*24, duration: 1790, fill: 'both' }));
+          }
+        });
+        Promise.all(animations.map(a => a.finished)).then(finish, finish);
+      } catch { finish(); }
     })();
   </script>
 </body>
