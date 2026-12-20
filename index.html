@@ -419,6 +419,38 @@
       display: none; max-width: 90vw; text-align: center;
     }
   </style>
+  <style>
+    #demo-launch{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;background:linear-gradient(110deg,#153767,#11253e);color:#edf7ff;border:1px solid #326397;border-radius:13px;font-size:14px;font-weight:650;cursor:pointer}
+    #demo-launch small{margin-left:auto;color:#a9cdee;font-size:11px;font-weight:400}
+    #tour{width:min(444px,94vw);max-height:93vh;max-height:93dvh;margin:auto;border:1px solid #334965;background:#0c1423;color:#eff6ff;border-radius:20px;padding:18px;overflow:auto;box-shadow:0 24px 95px #0009}
+    #tour::backdrop{background:#030711dc}
+    #tour header,#tour footer,.tour-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    #tour button{min-height:40px;padding:0 13px;border:1px solid #354559;border-radius:10px;background:#172439;color:#e4eeff;cursor:pointer;font-size:13px}
+    #tour button:disabled{opacity:.38;cursor:default}
+    #tour #tour-next{background:#2668d7;border-color:#478aff;flex:1}
+    #tour small{display:block;color:#9fb4ce;font-size:12px;line-height:1.65}
+    #tour-track{display:flex;gap:5px;margin:16px 0}
+    #tour-track i{height:4px;flex:1;border-radius:4px;background:#25354c}
+    #tour-track .lit{background:#62caff}
+    #tour h2{font-size:20px;margin:5px 0 12px}
+    #tour-scene{position:relative;background:#111e32;border:1px solid #273d5d;border-radius:14px;padding:14px;font-size:14px;min-height:216px;display:flex;flex-direction:column;justify-content:center;gap:11px}
+    #tour-scene strong{font-size:20px;color:#78d7ff}
+    #tour-scene .tour-row{border-bottom:1px solid #273b56;padding:7px 0;font-size:13px}
+    #tour-scene .focus{background:#142f50;box-shadow:inset 0 0 0 1px #488fc9;padding:11px;border-radius:9px}
+    #tour-note{font-size:13px;color:#c4d5eb;line-height:1.7;min-height:4em;margin:14px 0}
+    #tour-pointer{position:absolute;right:13%;width:16px;height:22px;background:#81e2ff;clip-path:polygon(0 0,100% 55%,60% 58%,86% 93%,60% 100%,36% 66%,5% 92%);pointer-events:none}
+    #tour.paused *{animation:none!important}
+    @media(prefers-reduced-motion:no-preference){
+      #tour-pointer{animation:guide-in 1.1s ease-out both}
+      #tour .focus{animation:tour-highlight .65s ease-out both}
+      #tour .typed{display:inline-block;animation:tour-type 1s steps(10) both}
+      @keyframes guide-in{from{transform:translate(-90px,-36px);opacity:0}70%{opacity:1;transform:translate(0,0)}85%{transform:scale(.75)}to{transform:scale(1)}}
+      @keyframes tour-type{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+      @keyframes tour-highlight{from{opacity:.25;transform:translateY(5px)}to{opacity:1;transform:none}}
+    }
+    @media(prefers-reduced-motion:reduce){#tour-pointer{display:none}}
+    @media(max-width:360px){#tour{padding:12px}#tour button{padding:0 9px}}
+  </style>
 </head>
 <body>
   <div class="shell-wrap">
@@ -477,6 +509,7 @@
             </div>
           </div>
 
+          <button id="demo-launch" aria-haspopup="dialog"><span aria-hidden="true" style="color:#74dcff">▶</span>一键智能演示<small>备件查询 → 采购审批</small></button>
           <div class="search-shell">
             <svg width="16" height="16" fill="none" stroke="#6c7a93" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             <input id="home-search" type="text" placeholder="搜物料号、描述、机台、电气标签..." />
@@ -671,6 +704,17 @@
   <div id="modal-root" class="modal-mask hidden" onclick="if(event.target===this) closeModal()">
     <div id="modal-sheet" class="modal-sheet"></div>
   </div>
+  <dialog id="tour" aria-labelledby="tour-heading">
+    <header><div><b id="tour-heading">智能演示</b><small>模拟操作 · 不改库存，不提交采购</small></div><button id="tour-exit">退出</button></header>
+    <div id="tour-track" aria-hidden="true"></div>
+    <div aria-live="polite" aria-atomic="true">
+      <small id="tour-step"></small>
+      <h2 id="tour-title"></h2>
+      <div id="tour-scene"></div>
+      <p id="tour-note"></p>
+    </div>
+    <footer><button id="tour-prev">上一步</button><button id="tour-pause">暂停</button><button id="tour-next">下一步</button></footer>
+  </dialog>
   <div id="toast" class="toast"></div>
 
   <script>
@@ -1245,11 +1289,12 @@
       }).join('');
     }
 
+    const replenishQty = p => Math.max(2, p.safeStock * 2 - p.sapStock);
     function renderMaster() {
       const lowList = PARTS.filter(p => p.sapStock <= p.safeStock);
       document.getElementById('cloud-low-cnt').textContent = `${lowList.length} 项待补`;
       document.getElementById('cloud-list').innerHTML = lowList.map(p => {
-        const suggest = Math.max(2, p.safeStock * 2 - p.sapStock);
+        const suggest = replenishQty(p);
         return `<div style="padding:9px 11px;border-radius:9px;background:var(--surface-2);border:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-size:12px;">
           <div>
             <div style="font-weight:600;color:var(--text);">${p.name}</div>
@@ -1451,6 +1496,7 @@
           if (el.matches('.desktop-bar')) start = 740;
           if (el.matches('.topbar')) start = 850;
           if (el.matches('.hero-card')) start = 1190;
+          if (el.id === 'demo-launch') start = 1650;
           if (el.matches('.search-shell')) start = 1910;
           if (el.matches('.bottom-nav')) start = 4100;
           if (k >= 0) start = [2240,3030,3320,3610][k] ?? 3750;
@@ -1624,6 +1670,7 @@
     // WebViews can preload the document or restore it without another load.
     function enterSite() {
       if (document.hidden || document.prerendering) return;
+      if (document.getElementById('tour').open) return revealIntro();
       try { playIntro(); } finally { revealIntro(); }
     }
     document.addEventListener('visibilitychange', () => {
@@ -1636,6 +1683,89 @@
       if (event.persisted) enterSite();
     });
     enterSite();
+  </script>
+  <script>
+    (() => {
+      const get = id => document.getElementById('tour-'+id);
+      const dialog = document.getElementById('tour');
+      const launch = document.getElementById('demo-launch');
+      let steps, index, timer, paused;
+      function buildSteps(p) {
+        const qty = replenishQty(p);
+        const unit = p.unit;
+        const price = p.purchases[0]?.price;
+        const row = (label,value) => `<div class="tour-row"><span>${label}</span><b>${value}</b></div>`;
+        const caption = `<small>${p.id} · ${p.brand}</small><b>${p.name}</b>`;
+        return [
+          ['按物料号查询备件',`<small>备件数据查询</small>
+            <div class="focus">⌕　<span class="typed mono">${p.id}</span></div>
+            ${renderGallerySvg(p,0).replace('height:122px','height:76px')}<b>${p.name}</b>`,
+            `用物料号定位备件，再核对设备和型号，避免选错相似物料。`,28],
+          ['核对型号与库存',`${caption}${row('型号',p.model)}${row('库位',p.location)}
+            <div class="focus">SAP 库存　<strong>${p.sapStock} ${unit}</strong></div>`,
+            `这件备件用于${p.machine}。补货判断采用 SAP 库存，另列的 0 价值件不计入。`,84],
+          ['识别库存不足',`${caption}
+            ${row('安全库存',p.safeStock+unit)}
+            <div style="background:#35465c;border-radius:6px;overflow:hidden"><div style="height:10px;background:#ffb659;width:${100*p.sapStock/p.safeStock}%"></div></div>
+            <div class="focus" style="color:#ffcc84">低于安全线　<strong style="color:inherit">${p.safeStock-p.sapStock} ${unit}</strong></div>`,
+            `现有 ${p.sapStock} ${unit}，安全库存为 ${p.safeStock} ${unit}。系统会把这件备件列入待补清单。`,84],
+          ['生成采购建议',`${caption}${row('补货目标',p.safeStock*2+unit)}
+            <div class="focus">建议补货　<strong>${qty} ${unit}</strong></div>
+            ${price ? row('按最近采购价估算','¥'+(qty*price).toLocaleString('zh-CN')) : ''}`,
+            `系统按安全库存的两倍补足，最低补 2 ${unit}。本次计算为 ${p.safeStock} × 2 − ${p.sapStock} = ${qty} ${unit}。`,62],
+          ['查看主管审批流程',`<small>流程示意 · 未提交</small><b>${p.id}　申请 ${qty} ${unit}</b>
+            ${row('01　申请人','核对采购建议')}
+            <div class="focus">02　车间主管　审核数量与预算</div>
+            ${row('03　审批通过后','采购人员下单')}`,
+            '演示结束。实际采购需要主管审批。本次没有发送申请、生成订单或更改库存。',63]
+        ];
+      }
+      function schedule() {
+        clearTimeout(timer);
+        if (!paused && dialog.open && index < steps.length-1)
+          timer = setTimeout(() => show(index+1), 4400);
+      }
+      function setPaused(value) {
+        paused = value;
+        dialog.classList.toggle('paused',paused);
+        get('pause').textContent = paused ? '继续' : '暂停';
+        schedule();
+      }
+      function show(n) {
+        index = n;
+        const [title,scene,note,y] = steps[n];
+        const last = n === steps.length-1;
+        get('track').innerHTML = steps.map((_,i)=>i<=n?'<i class="lit"></i>':'<i></i>').join('');
+        get('step').textContent = '步骤 '+(n+1)+' / '+steps.length;
+        get('title').textContent = title;
+        get('scene').innerHTML = scene+`<span aria-hidden="true" id="tour-pointer" style="top:${y}%"></span>`;
+        get('note').textContent = note;
+        get('prev').disabled = n===0;
+        get('next').textContent = last ? '再演示一次' : '下一步';
+        get('pause').hidden = last;
+        schedule();
+      }
+      launch.onclick = () => {
+        const part = PARTS.find(p=>p.sapStock<p.safeStock);
+        if (!part) return toast('当前没有低于安全库存的备件');
+        steps = buildSteps(part);
+        index = 0;
+        dialog.showModal();
+        setPaused(false);
+        show(0);
+      };
+      get('prev').onclick = () => show(index-1);
+      get('next').onclick = () => {
+        if (index===steps.length-1) { setPaused(false); show(0); }
+        else show(index+1);
+      };
+      get('pause').onclick = () => setPaused(!paused);
+      get('exit').onclick = () => dialog.close();
+      dialog.addEventListener('close',()=>clearTimeout(timer));
+      document.addEventListener('visibilitychange',()=> {
+        if (document.hidden && dialog.open) setPaused(true);
+      });
+    })();
   </script>
 </body>
 </html>
