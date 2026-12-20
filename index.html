@@ -422,34 +422,32 @@
   <style>
     #demo-launch{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;background:linear-gradient(110deg,#153767,#11253e);color:#edf7ff;border:1px solid #326397;border-radius:13px;font-size:14px;font-weight:650;cursor:pointer}
     #demo-launch small{margin-left:auto;color:#a9cdee;font-size:11px;font-weight:400}
-    #tour{width:min(444px,94vw);max-height:93vh;max-height:93dvh;margin:auto;border:1px solid #334965;background:#0c1423;color:#eff6ff;border-radius:20px;padding:18px;overflow:auto;box-shadow:0 24px 95px #0009}
-    #tour::backdrop{background:#030711dc}
-    #tour header,#tour footer,.tour-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-    #tour button{min-height:40px;padding:0 13px;border:1px solid #354559;border-radius:10px;background:#172439;color:#e4eeff;cursor:pointer;font-size:13px}
-    #tour button:disabled{opacity:.38;cursor:default}
-    #tour #tour-next{background:#2668d7;border-color:#478aff;flex:1}
-    #tour small{display:block;color:#9fb4ce;font-size:12px;line-height:1.65}
-    #tour-track{display:flex;gap:5px;margin:16px 0}
-    #tour-track i{height:4px;flex:1;border-radius:4px;background:#25354c}
-    #tour-track .lit{background:#62caff}
-    #tour h2{font-size:20px;margin:5px 0 12px}
-    #tour-scene{position:relative;background:#111e32;border:1px solid #273d5d;border-radius:14px;padding:14px;font-size:14px;min-height:216px;display:flex;flex-direction:column;justify-content:center;gap:11px}
-    #tour-scene strong{font-size:20px;color:#78d7ff}
-    #tour-scene .tour-row{border-bottom:1px solid #273b56;padding:7px 0;font-size:13px}
-    #tour-scene .focus{background:#142f50;box-shadow:inset 0 0 0 1px #488fc9;padding:11px;border-radius:9px}
-    #tour-note{font-size:13px;color:#c4d5eb;line-height:1.7;min-height:4em;margin:14px 0}
-    #tour-pointer{position:absolute;right:13%;width:16px;height:22px;background:#81e2ff;clip-path:polygon(0 0,100% 55%,60% 58%,86% 93%,60% 100%,36% 66%,5% 92%);pointer-events:none}
-    #tour.paused *{animation:none!important}
-    @media(prefers-reduced-motion:no-preference){
-      #tour-pointer{animation:guide-in 1.1s ease-out both}
-      #tour .focus{animation:tour-highlight .65s ease-out both}
-      #tour .typed{display:inline-block;animation:tour-type 1s steps(10) both}
-      @keyframes guide-in{from{transform:translate(-90px,-36px);opacity:0}70%{opacity:1;transform:translate(0,0)}85%{transform:scale(.75)}to{transform:scale(1)}}
-      @keyframes tour-type{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
-      @keyframes tour-highlight{from{opacity:.25;transform:translateY(5px)}to{opacity:1;transform:none}}
-    }
-    @media(prefers-reduced-motion:reduce){#tour-pointer{display:none}}
-    @media(max-width:360px){#tour{padding:12px}#tour button{padding:0 9px}}
+    #tour{position:fixed;inset:0;margin:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent;border:0;overflow:hidden;color:#eff6ff;touch-action:none}
+    #tour::backdrop{background:#02091830}
+    #tour-panel,#tour-scene{position:absolute;left:50%;transform:translateX(-50%);width:min(430px,96%);padding:12px 15px;background:#101d32;border:1px solid #38618b;border-radius:16px;box-shadow:0 8px 32px #02091799}
+    #tour-panel{bottom:max(8px,env(safe-area-inset-bottom));z-index:4}
+    #tour-panel header,#tour footer,.tour-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+    #tour-step{font-size:12px;color:#78d7ff}
+    #tour-title{font-size:15px;flex:1;margin:0}
+    #tour-note{font-size:12px;color:#c8dcf6;margin:6px 0 10px;line-height:1.5}
+    #tour button{border-radius:9px;border:1px solid #405675;color:#e2edff;background:#1a2b44;padding:8px 10px;font-size:13px;cursor:pointer}
+    #tour button:disabled{opacity:.4}
+    #tour-next{background:#235fbd!important;flex:1}
+    #tour [hidden]{display:none}
+    #tour-panel small{font-size:11px;color:#9db5cd}
+    #tour-scene{top:calc((100% - var(--dock))/2);transform:translate(-50%,-50%);max-height:calc(100% - var(--dock) - 12px);overflow:auto;font-size:14px}
+    #tour-scene small{display:block;color:#99bde7;margin:5px 0}
+    #tour-scene .tour-row{padding:10px 0;border-bottom:1px solid #2d425b}
+    #tour-scene .focus{margin:10px 0;padding:10px;color:#94e5ff;background:#123456;border-radius:9px}
+    #tour-action{width:100%;margin-top:10px;background:#225cc5!important}
+    #tour-cursor{position:absolute;top:0;left:0;z-index:3;pointer-events:none;filter:drop-shadow(1px 3px 4px #000a)}
+    #tour-cursor svg{display:block;transform-origin:2px 2px}
+    #tour-ring,#tour-focus{position:absolute;pointer-events:none;z-index:2}
+    #tour-ring{width:40px;height:40px;border:3px solid #76e5ff;border-radius:50%;opacity:0}
+    #tour-focus{outline:2px solid #76dfff;border-radius:10px;box-shadow:0 0 0 4px #50baff32,0 0 0 200vmax #02091a55}
+    #tour-focus.pressed{background:#69cbff44}
+    body.touring{padding-bottom:220px;overflow-anchor:none}
+    @media(max-width:360px){#tour-panel{padding:9px}#tour-title{font-size:13px}#tour button{padding:7px}}
   </style>
 </head>
 <body>
@@ -705,15 +703,15 @@
     <div id="modal-sheet" class="modal-sheet"></div>
   </div>
   <dialog id="tour" aria-labelledby="tour-heading">
-    <header><div><b id="tour-heading">智能演示</b><small>模拟操作 · 不改库存，不提交采购</small></div><button id="tour-exit">退出</button></header>
-    <div id="tour-track" aria-hidden="true"></div>
-    <div aria-live="polite" aria-atomic="true">
-      <small id="tour-step"></small>
-      <h2 id="tour-title"></h2>
-      <div id="tour-scene"></div>
+    <div id="tour-scene" hidden></div>
+    <div id="tour-focus" hidden></div><div id="tour-ring"></div>
+    <div id="tour-cursor" aria-hidden="true"><svg width="28" height="34" viewBox="0 0 28 34"><path d="M2 2L25 17L15 18L21 29L15 32L9 21L3 28Z" fill="#4aaaff" stroke="white" stroke-width="2" stroke-linejoin="round"/></svg></div>
+    <div id="tour-panel">
+      <header aria-live="polite"><span id="tour-step"></span><h2 id="tour-title"></h2><button id="tour-exit">退出</button></header>
+      <small id="tour-heading">智能演示 · 模拟操作，不提交采购</small>
       <p id="tour-note"></p>
+      <footer><button id="tour-prev">上一步</button><button id="tour-pause">暂停</button><button id="tour-next">下一步</button></footer>
     </div>
-    <footer><button id="tour-prev">上一步</button><button id="tour-pause">暂停</button><button id="tour-next">下一步</button></footer>
   </dialog>
   <div id="toast" class="toast"></div>
 
@@ -1689,82 +1687,167 @@
       const get = id => document.getElementById('tour-'+id);
       const dialog = document.getElementById('tour');
       const launch = document.getElementById('demo-launch');
-      let steps, index, timer, paused;
-      function buildSteps(p) {
-        const qty = replenishQty(p);
-        const unit = p.unit;
-        const price = p.purchases[0]?.price;
-        const row = (label,value) => `<div class="tour-row"><span>${label}</span><b>${value}</b></div>`;
-        const caption = `<small>${p.id} · ${p.brand}</small><b>${p.name}</b>`;
-        return [
-          ['按物料号查询备件',`<small>备件数据查询</small>
-            <div class="focus">⌕　<span class="typed mono">${p.id}</span></div>
-            ${renderGallerySvg(p,0).replace('height:122px','height:76px')}<b>${p.name}</b>`,
-            `用物料号定位备件，再核对设备和型号，避免选错相似物料。`,28],
-          ['核对型号与库存',`${caption}${row('型号',p.model)}${row('库位',p.location)}
-            <div class="focus">SAP 库存　<strong>${p.sapStock} ${unit}</strong></div>`,
-            `这件备件用于${p.machine}。补货判断采用 SAP 库存，另列的 0 价值件不计入。`,84],
-          ['识别库存不足',`${caption}
-            ${row('安全库存',p.safeStock+unit)}
-            <div style="background:#35465c;border-radius:6px;overflow:hidden"><div style="height:10px;background:#ffb659;width:${100*p.sapStock/p.safeStock}%"></div></div>
-            <div class="focus" style="color:#ffcc84">低于安全线　<strong style="color:inherit">${p.safeStock-p.sapStock} ${unit}</strong></div>`,
-            `现有 ${p.sapStock} ${unit}，安全库存为 ${p.safeStock} ${unit}。系统会把这件备件列入待补清单。`,84],
-          ['生成采购建议',`${caption}${row('补货目标',p.safeStock*2+unit)}
-            <div class="focus">建议补货　<strong>${qty} ${unit}</strong></div>
-            ${price ? row('按最近采购价估算','¥'+(qty*price).toLocaleString('zh-CN')) : ''}`,
-            `系统按安全库存的两倍补足，最低补 2 ${unit}。本次计算为 ${p.safeStock} × 2 − ${p.sapStock} = ${qty} ${unit}。`,62],
-          ['查看主管审批流程',`<small>流程示意 · 未提交</small><b>${p.id}　申请 ${qty} ${unit}</b>
-            ${row('01　申请人','核对采购建议')}
-            <div class="focus">02　车间主管　审核数量与预算</div>
-            ${row('03　审批通过后','采购人员下单')}`,
-            '演示结束。实际采购需要主管审批。本次没有发送申请、生成订单或更改库存。',63]
-        ];
+      const home = document.getElementById('home-search');
+      const scene = get('scene'), cursor = get('cursor'), focusBox = get('focus'), ring = get('ring');
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      const clamp = v => Math.max(0,Math.min(1,v));
+      let saved, part, index, paused, frame, elapsed, previous, from, target, clicked, duration;
+      function restore() {
+        if (!saved) return;
+        cancelAnimationFrame(frame);
+        document.body.classList.remove('touring');
+        Object.assign(state,saved.state);
+        home.value = saved.home;
+        si.value = saved.search;
+        cb.classList.toggle('hidden',saved.clearHidden);
+        switchPage(state.page);
+        window.scrollTo(0,saved.y);
+        saved = null;
       }
-      function schedule() {
-        clearTimeout(timer);
-        if (!paused && dialog.open && index < steps.length-1)
-          timer = setTimeout(() => show(index+1), 4400);
+      function exit() {
+        dialog.close();
+        restore();
       }
-      function setPaused(value) {
-        paused = value;
-        dialog.classList.toggle('paused',paused);
-        get('pause').textContent = paused ? '继续' : '暂停';
-        schedule();
+      function center(el) {
+        const b = el.getBoundingClientRect();
+        const bottom = get('panel').getBoundingClientRect().top - 12;
+        if (b.top < 70 || b.bottom > bottom)
+          window.scrollBy(0, b.top+b.height/2-(bottom+66)/2);
+      }
+      function purchase(approval) {
+        const qty = replenishQty(part), price = part.purchases[0]?.price;
+        scene.hidden = false;
+        scene.innerHTML = `<small>模拟单据 · ${part.id}</small><b>${part.name}</b>
+          <div class="tour-row">建议补货 <b>${qty} ${part.unit}</b></div>
+          ${price ? `<div class="tour-row">按最近采购价估算 <b>¥${(price*qty).toLocaleString('zh-CN')}</b></div>` : ''}
+          <div class="focus">${approval?'申请人核对 → 车间主管审批 → 采购下单':'目标库存 '+part.safeStock*2+' '+part.unit+'，当前 '+part.sapStock+' '+part.unit}</div>
+          <button id="tour-action" tabindex="-1">${approval?'模拟主管审核通过':'模拟提交主管审批'}</button>`;
+        return get('action');
+      }
+      function search() {
+        home.value = part.id;
+        home.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));
+      }
+      function detail() {
+        search();
+        document.querySelector('#parts-list .part-card').click();
       }
       function show(n) {
         index = n;
-        const [title,scene,note,y] = steps[n];
-        const last = n === steps.length-1;
-        get('track').innerHTML = steps.map((_,i)=>i<=n?'<i class="lit"></i>':'<i></i>').join('');
-        get('step').textContent = '步骤 '+(n+1)+' / '+steps.length;
-        get('title').textContent = title;
-        get('scene').innerHTML = scene+`<span aria-hidden="true" id="tour-pointer" style="top:${y}%"></span>`;
-        get('note').textContent = note;
+        elapsed = 0;
+        clicked = false;
+        previous = performance.now();
+        scene.hidden = true;
+        focusBox.hidden = true;
+        ring.style.opacity = 0;
+        cursor.style.visibility = 'visible';
+        cursor.firstElementChild.style.transform = '';
+        const titles = ['输入物料号','打开备件详情','核对库存','发起补货建议','核对采购建议','模拟主管审批'];
+        const notes = [
+          '点击首页搜索框，输入 '+part.id+'，按回车查询。',
+          '找到'+part.name+'，点击查看库存与库位。',
+          'SAP 库存 '+part.sapStock+part.unit+'，安全线 '+part.safeStock+part.unit+'，缺少 '+(part.safeStock-part.sapStock)+part.unit+'。',
+          '点击安全库存补货，生成模拟建议单。',
+          '补至安全库存的两倍，最低补 2 '+part.unit+'。建议补 '+replenishQty(part)+part.unit+'。',
+          '主管核对数量和预算，审核通过后才可采购。'
+        ];
+        get('title').textContent = titles[n];
+        get('note').textContent = notes[n];
+        get('step').textContent = (n+1)+' / 6';
         get('prev').disabled = n===0;
-        get('next').textContent = last ? '再演示一次' : '下一步';
-        get('pause').hidden = last;
-        schedule();
+        get('next').textContent = n===5?'重播':'下一步';
+        get('pause').hidden = false;
+        dialog.style.setProperty('--dock',(get('panel').offsetHeight+24)+'px');
+        duration = [3350,2350,3100,2350,3500,3300][n];
+        if (n===0) {
+          switchPage('home');
+          home.value = '';
+          target = home;
+          state.mobileDetail = false;
+        } else if (n===1) {
+          state.mobileDetail = false;
+          search();
+          target = document.querySelector('#parts-list .part-card');
+        } else if (n<=3) {
+          if (!state.mobileDetail) detail();
+          target = document.querySelector(n===2?'#detail-pane .kpi-box':'#detail-pane .btn-primary:last-child');
+        } else target = purchase(n===5);
+        if (!target) { exit(); return; }
+        if (n<4) center(target);
+        else scene.scrollTop = scene.scrollHeight;
+        const pos = cursor.getBoundingClientRect();
+        from = {x:pos.left,y:pos.top};
+        paint();
+      }
+      function paint() {
+        const b = target.getBoundingClientRect();
+        const t = elapsed;
+        const progress = reduced.matches ? 1 : clamp(t/950);
+        const q = progress*progress*(3-2*progress);
+        const x = from.x+(b.left+b.width*(index===0 ? .18 : .8)-from.x)*q;
+        const y = from.y+(b.top+b.height*.52-from.y)*q-24*Math.sin(q*Math.PI);
+        cursor.style.transform = 'translate('+(x-2)+'px,'+(y-2)+'px)';
+        focusBox.hidden = t<500;
+        Object.assign(focusBox.style,{left:b.x+'px',top:b.y+'px',width:b.width+'px',height:b.height+'px'});
+        const hit = t>=1000 && t<1210;
+        focusBox.classList.toggle('pressed',hit);
+        cursor.firstElementChild.style.transform = hit?'scale(.72)':'scale(1)';
+        const pulse = clamp((t-1000)/700);
+        Object.assign(ring.style,{left:(x-20)+'px',top:(y-20)+'px',opacity:t<1000?0:1-pulse,transform:'scale('+(0.25+1.5*pulse)+')'});
+        if (index===0) home.value = part.id.slice(0,Math.floor(clamp((t-1200)/1400)*part.id.length));
+        if (!clicked && t>=1650) {
+          clicked = true;
+          if (index===1) { target.click(); show(2); }
+          // Never invoke the real replenishment handler.
+          else if (index===3) show(4);
+          else if (index===4) get('action').textContent = '模拟单据已进入审批环节';
+          else if (index===5) {
+            ring.style.opacity = 0;
+            cursor.style.visibility = 'hidden';
+            get('action').textContent = '✓ 模拟审核通过';
+            get('note').textContent = '演示完成，未提交申请、下单或变更库存。';
+            get('pause').hidden = true;
+            focusBox.hidden = true;
+          }
+        }
+      }
+      function tick(now) {
+        if (!saved || !dialog.open) return;
+        if (!paused) {
+          elapsed += Math.max(0,Math.min(100,now-previous));
+          if (elapsed>=duration && index<5) show(index+1);
+          else if (index!==5 || !clicked) paint();
+        }
+        previous = now;
+        if (index!==5 || !clicked) frame = requestAnimationFrame(tick);
+      }
+      function pause(value) {
+        paused = value;
+        get('pause').textContent = paused?'继续':'暂停';
+      }
+      function jump(n) {
+        cancelAnimationFrame(frame);
+        pause(false);
+        show(n);
+        frame=requestAnimationFrame(tick);
       }
       launch.onclick = () => {
-        const part = PARTS.find(p=>p.sapStock<p.safeStock);
+        part = PARTS.find(p=>p.sapStock<p.safeStock);
         if (!part) return toast('当前没有低于安全库存的备件');
-        steps = buildSteps(part);
-        index = 0;
+        saved = {state:{...state},home:home.value,search:si.value,clearHidden:cb.classList.contains('hidden'),y:scrollY};
+        Object.assign(state,{cat:'全部',onlyLow:false,onlyZero:false,mobileDetail:false,detailTab:'specs'});
+        document.body.classList.add('touring');
         dialog.showModal();
-        setPaused(false);
-        show(0);
+        cursor.style.transform = 'translate('+innerWidth*.55+'px,'+innerHeight*.42+'px)';
+        jump(0);
       };
-      get('prev').onclick = () => show(index-1);
-      get('next').onclick = () => {
-        if (index===steps.length-1) { setPaused(false); show(0); }
-        else show(index+1);
-      };
-      get('pause').onclick = () => setPaused(!paused);
-      get('exit').onclick = () => dialog.close();
-      dialog.addEventListener('close',()=>clearTimeout(timer));
-      document.addEventListener('visibilitychange',()=> {
-        if (document.hidden && dialog.open) setPaused(true);
-      });
+      get('prev').onclick = () => jump(index-1);
+      get('next').onclick = () => jump((index+1)%6);
+      get('pause').onclick = () => pause(!paused);
+      get('exit').onclick = exit;
+      dialog.addEventListener('cancel',e=>{e.preventDefault();exit();});
+      dialog.addEventListener('wheel',e=>e.preventDefault(),{passive:false});
+      document.addEventListener('visibilitychange',()=>{if(document.hidden && dialog.open) pause(true);});
     })();
   </script>
 </body>
