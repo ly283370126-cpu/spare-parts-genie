@@ -1365,65 +1365,180 @@
     renderAll();
   </script>
   <script>
-    // Cursor teams carry the actual dashboard components into place.
+    // Rebuild the live homepage without copying data or replacing event handlers.
     (() => {
-      if (!Element.prototype.animate || matchMedia('(prefers-reduced-motion: reduce)').matches || scrollY) return;
-      const nodes = document.querySelectorAll(
-        '.desktop-bar, .topbar, #page-home > :not(.portal-grid), .portal-tile, .bottom-nav'
-      );
-      const parts = Array.from(nodes, el => ({ el, box: el.getBoundingClientRect() }))
-        .filter(({ box }) => box.width && box.top < innerHeight && box.bottom > 0);
-      if (!parts.length) return;
-      const layer = document.createElement('div');
-      layer.id = 'cursor-intro';
-      layer.setAttribute('aria-hidden', 'true');
-      layer.style.cssText = 'position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:110';
-      document.body.append(layer);
-      const animations = [];
-      const events = ['pointerdown', 'keydown', 'wheel', 'scroll', 'resize', 'pagehide'];
+      const motion = matchMedia('(prefers-reduced-motion: reduce)');
+      if (motion.matches || scrollY || !Element.prototype.animate) return;
+      const canvas = document.createElement('canvas');
+      const g = canvas.getContext('2d');
+      if (!g || !g.roundRect) return;
+      const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      canvas.id = 'cursor-intro';
+      canvas.setAttribute('aria-hidden', 'true');
+      canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:110';
+      g.scale(dpr, dpr);
+      const animations = [], jobs = [];
+      const events = ['pointerdown','keydown','wheel','scroll','resize','pagehide','touchstart'];
+      let frame, timer, done = false;
       function finish() {
+        if (done) return;
+        done = true;
+        cancelAnimationFrame(frame);
+        clearTimeout(timer);
+        animations.forEach(a => a.cancel());
         events.forEach(type => window.removeEventListener(type, finish));
-        animations.forEach(animation => animation.cancel());
-        layer.remove();
+        motion.removeEventListener('change', finish);
+        canvas.remove();
       }
-      events.forEach(type => window.addEventListener(type, finish, { passive: true }));
-      try {
-        parts.forEach(({ el, box }, i) => {
-          const delay = 1450 * i / Math.max(1, parts.length - 1);
-          const dx = (i % 2 ? 1 : -1) * Math.min(150, box.width * .43);
-          const dy = i % 3 === 0 ? -64 : 85;
-          const shift = dx + 'px ' + dy + 'px';
-          const timing = { delay: delay + 320, duration: 1250, easing: 'cubic-bezier(.32,.06,.14,1)', fill: 'backwards' };
-          animations.push(el.animate([
-            { translate: shift, opacity: 0 },
-            { opacity: .86, offset: .5 },
-            { translate: '0px 0px', opacity: 1 }
-          ], timing));
-          const group = document.createElement('div');
-          group.style.cssText = 'position:absolute;inset:0';
-          layer.append(group);
-          animations.push(group.animate([{ translate: shift }, { translate: '0px 0px' }], timing));
-          const count = box.width > 300 ? 5 : 3;
-          for (let j = 0; j < count; j++) {
-            const pointer = document.createElement('span');
-            const x = box.left + box.width * (j + .5) / count;
-            const y = box.top + Math.min(box.height, innerHeight - box.top) * (j % 2 ? .22 : .76);
-            const color = ['#74dcff', '#ffffff', '#86aaff'][(i+j)%3];
-            pointer.style.cssText = `position:absolute;left:${x}px;top:${y}px;color:${color};filter:drop-shadow(0 1px 3px #071833)`;
-            pointer.innerHTML = '<svg width="19" height="22" viewBox="0 0 19 22"><path d="M2 1L17 12L10.5 12.5L14 19L10 21L6.5 14L2 18Z" fill="currentColor" stroke="#132c57" stroke-linejoin="round"/></svg>';
-            group.append(pointer);
-            const fromX = ((i+j)%2 ? innerWidth : 0) - x - dx;
-            const fromY = innerHeight * Math.random() - y - dy;
-            animations.push(pointer.animate([
-              { translate: fromX+'px '+fromY+'px', opacity: 0 },
-              { opacity: 1, offset: .09 },
-              { translate: '0px 0px', offset: .19 },
-              { translate: '0px 0px', opacity: 1, offset: .8 },
-              { translate: '12px 18px', opacity: 0 }
-            ], { delay: delay + j*24, duration: 1790, fill: 'both' }));
+      const clamp = n => Math.max(0, Math.min(1, n));
+      const smooth = n => n*n*(3-2*n);
+      const colors = ['#60d6ff','#aa96ff','#4fe0b1','#ffbd68','#ff89ac','#78aaff'];
+      const arrow = new Path2D('M0 0 L17 11 L10 12 L14 19 L10 21 L6 14 L1 19 Z');
+      function animate(el, frames, delay, duration, easing = 'linear') {
+        animations.push(el.animate(frames, {delay, duration, easing, fill:'backwards'}));
+      }
+      function prepare() {
+        const tiles = [...document.querySelectorAll('#page-home .portal-tile')];
+        const first = tiles[0].getBoundingClientRect();
+        const nodes = document.querySelectorAll(
+          '.desktop-bar,.topbar,#page-home > :not(.portal-grid),#page-home .portal-tile,.bottom-nav'
+        );
+        for (const el of nodes) {
+          const b = el.getBoundingClientRect();
+          if (!b.width || b.top >= h) continue;
+          const k = tiles.indexOf(el);
+          let start = 3880;
+          if (el.matches('.desktop-bar')) start = 740;
+          if (el.matches('.topbar')) start = 850;
+          if (el.matches('.hero-card')) start = 1190;
+          if (el.matches('.search-shell')) start = 1910;
+          if (el.matches('.bottom-nav')) start = 4100;
+          if (k >= 0) start = [2240,3030,3320,3610][k] ?? 3750;
+          const duration = k > 0 ? 850 : 690;
+          const dx = first.x-b.x, dy = first.y-b.y;
+          if (k > 0) {
+            animate(el, [
+              {translate:dx+'px '+dy+'px', opacity:0},
+              {opacity:.12,offset:.45}, {opacity:.88,offset:.92},
+              {translate:'0px 0px',opacity:1}
+            ], start, duration, 'cubic-bezier(.42,0,.58,1)');
+          } else {
+            animate(el, [
+              {clipPath:'inset(0 100% 100% 0 round 12px)',opacity:.2},
+              {clipPath:'inset(0 0 0 0 round 0px)',opacity:1}
+            ], start, duration, 'cubic-bezier(.42,0,.58,1)');
           }
+          jobs.push({b,start,duration,copy:k>0,dx,dy});
+        }
+        const labels = ['.brand-title','.hero-card > div:first-child > div > div:first-child',
+          '.hero-card > div:first-child > div > div:nth-child(2)'];
+        labels.forEach((selector,i) => {
+          const el = document.querySelector(selector);
+          if (!el) return;
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const b = range.getBoundingClientRect(), parent = el.getBoundingClientRect();
+          const steps = el.textContent.trim().length;
+          const start = [1560,2010,2480][i], duration = steps * 69;
+          animate(el, [{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 '+Math.max(0,parent.right-b.right-1)+'px 0 0)'}],
+            start,duration,'steps('+steps+',end)');
+          jobs.push({b,start,duration,steps});
         });
-        Promise.all(animations.map(a => a.finished)).then(finish, finish);
+        document.querySelectorAll('.hm-val,.pt-ico,.pt-title').forEach((el,i) => {
+          const k = tiles.indexOf(el.closest('.portal-tile'));
+          const start = k < 0 ? 2150+i*135 : [2840,3660,3950,4240][k];
+          animate(el,[{opacity:0,scale:'.78'},{opacity:1,scale:'1.08',offset:.7},{opacity:1,scale:'1'}],start,410);
+        });
+      }
+      function line(x,y,u,v) {
+        g.beginPath(); g.moveTo(x,y); g.lineTo(u,v); g.stroke();
+      }
+      function drawJob(job,i,t) {
+        const {b,start,duration,copy,dx,dy,steps} = job;
+        const p = clamp((t-start)/duration), q = smooth(p);
+        const color = colors[i%colors.length];
+        let x = b.x, y = b.y;
+        g.strokeStyle = g.fillStyle = color;
+        g.lineWidth = 1.25;
+        if (steps) {
+          x += b.width*Math.floor(p*steps)/steps;
+          y += b.height/2;
+        } else if (copy) {
+          x += dx*(1-q); y += dy*(1-q);
+        }
+        if (t >= start && t < start+duration+290) {
+          g.globalAlpha = clamp((start+duration+290-t)/290);
+          if (steps) {
+            g.fillRect(x,y-b.height/2,2,b.height);
+          } else {
+            const a = b.width*(copy ? 1 : q), c = b.height*(copy ? 1 : q);
+            if (p > .68) {
+              g.save();
+              g.globalAlpha *= .52;
+              g.setLineDash([4,4]);
+              line(b.right,0,b.right,h); line(0,b.bottom,w,b.bottom);
+              g.restore();
+            }
+            g.strokeRect(x,y,a,c);
+            for (const u of [x,x+a]) for (const v of [y,y+c]) g.fillRect(u-2.5,v-2.5,5,5);
+          }
+        }
+        g.globalAlpha = 1;
+        if (copy) { x += b.width*.72; y += b.height*.32; }
+        else if (!steps) { x += b.width*q; y += b.height*q; }
+        const angle = i*2.4;
+        const enter = smooth(clamp((t-70*(i%6))/(start-70*(i%6))));
+        const leave = smooth(clamp((t-start-duration-160)/(5590-start-duration-160+35*(i%5))));
+        const orbit = angle + t*.0018;
+        const sx = w*.5+Math.cos(orbit)*Math.min(w*.43,320);
+        const sy = h*.5+Math.sin(orbit)*h*.41;
+        const fly = smooth(clamp((t-i*18)/680));
+        x = x*enter + (sx+(1-fly)*Math.cos(angle)*w)*(1-enter);
+        y = y*enter + (sy+(1-fly)*Math.sin(angle)*h)*(1-enter);
+        x += leave*Math.cos(angle)*w;
+        y += leave*Math.sin(angle)*h;
+        g.save();
+        g.translate(x,y);
+        g.globalAlpha = fly*(1-leave);
+        if (t>=start && p<1 && !copy) {
+          g.lineWidth=2;
+          if (steps) { line(-4,-9,4,-9); line(0,-9,0,9); line(-4,9,4,9); }
+          else { line(-8,0,8,0); line(0,-8,0,8); }
+        } else {
+          g.rotate(Math.sin(orbit)*.36*(1-enter+leave));
+          g.shadowColor='#040b20'; g.shadowBlur=5;
+          g.strokeStyle='#071525'; g.lineWidth=2;
+          g.stroke(arrow); g.fill(arrow);
+          if (copy && p>0 && p<1) {
+            g.fillStyle='#fff'; g.fillRect(15,15,9,9);
+            g.strokeStyle='#162442'; line(17,19,22,19); line(19.5,17,19.5,22);
+          }
+        }
+        g.restore();
+      }
+      try {
+        prepare();
+        document.body.append(canvas);
+        events.forEach(type => window.addEventListener(type,finish,{passive:true}));
+        motion.addEventListener('change',finish);
+        timer = setTimeout(finish,6200);
+        const origin = performance.now();
+        function draw(now) {
+          const t = now-origin;
+          if (t>=5800) return finish();
+          g.clearRect(0,0,w,h);
+          g.globalAlpha = clamp((1050-t)/650);
+          g.fillStyle='#080f1d'; g.fillRect(0,0,w,h);
+          g.globalAlpha = .16*clamp((5000-t)/1000);
+          g.fillStyle='#7aa8dc';
+          for (let x=w%24/2;x<w;x+=24) for (let y=12;y<h;y+=24) g.fillRect(x,y,1.3,1.3);
+          g.globalAlpha=1;
+          jobs.forEach((job,i)=>drawJob(job,i,t));
+          frame=requestAnimationFrame(draw);
+        }
+        draw(origin);
       } catch { finish(); }
     })();
   </script>
